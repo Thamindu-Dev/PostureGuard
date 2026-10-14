@@ -34,8 +34,8 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
   - **Head drop (Y-axis)** – vertical compression between the nose and shoulder midpoint.
   - **Shoulder tilt** – angle between left and right shoulders (leaning sideways).
 - **5-second auto-calibration** – captures your personal baseline when you sit down.
-- **Debounced alerts** – feedback only fires after poor posture is detected *continuously*, avoiding false alarms.
-- **Real-time hardware feedback** – pixel/emoji happy/sad face on an SPI display + active buzzer.
+- **Debounced alerts** – feedback only fires after poor posture is detected _continuously_, avoiding false alarms.
+- **Real-time hardware feedback** – pixel/emoji happy/sad face on a 1.3" 128×64 White I2C OLED display + active buzzer.
 - **Presence detection & auto-sleep** – no landmarks for 60 s → display cleared; wakes automatically when you return.
 - **Home Assistant dashboard** – logs posture state and device status via MQTT.
 - **100 % local** – PC, ESP32-CAM and ESP32 Dev Board communicate over a single Wi-Fi router.
@@ -44,26 +44,13 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 
 ## 🏗 System Architecture
 
-```
-                      ┌────────────────────── Local Wi-Fi Router ──────────────────────┐
-                      │                                                                  │
-┌──────────────┐  HTTP MJPEG stream  ┌─────────────────────────────┐   MQTT publish   ┌─┴───────────────────┐
-│  ESP32-CAM   │ ──────────────────▶ │            PC               │ ───────────────▶ │  Mosquitto Broker   │
-│  (OV3660)    │                     │  Python CV Pipeline         │                  │  (runs on the PC)   │
-└──────────────┘                     │  OpenCV + MediaPipe Pose    │                  └─┬────────────┬──────┘
-                                     │  + NumPy + paho-mqtt        │                    │ subscribe  │ subscribe
-                                     └─────────────────────────────┘                    ▼            ▼
-                                                                          ┌────────────────────┐  ┌──────────────────┐
-                                                                          │ ESP32 Dev Board    │  │  Home Assistant  │
-                                                                          │ (WROOM-32)         │  │  (dashboard/log) │
-                                                                          │ • SPI display      │  └──────────────────┘
-                                                                          │ • Active buzzer    │
-                                                                          └────────────────────┘
-```
+![Posture Guard System Architecture](docs/assets/posture_detector_wireframe.png)
+
+> 📐 _Editable diagram source: [`docs/assets/posture_detector_wireframe.drawio`](docs/assets/posture_detector_wireframe.drawio)_
 
 **Data flow**
 
-1. The **ESP32-CAM** captures frames and serves them as an HTTP MJPEG stream (it does *nothing else*).
+1. The **ESP32-CAM** captures frames and serves them as an HTTP MJPEG stream (it does _nothing else_).
 2. The **Python pipeline** on the PC reads the stream, runs MediaPipe Pose, and computes posture metrics.
 3. The pipeline publishes the resulting **state** to the **Mosquitto** broker (also on the PC).
 4. The **ESP32 Dev Board** subscribes and drives the **display** and **buzzer**.
@@ -73,35 +60,37 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 
 ## 🔧 Hardware
 
-| Component | Role |
-|---|---|
-| **ESP32-CAM (OV3660, 3 MP)** | Captures and streams video over HTTP – nothing else |
+| Component                               | Role                                                 |
+| --------------------------------------- | ---------------------------------------------------- |
+| **ESP32-CAM (OV3660, 3 MP)**            | Captures and streams video over HTTP – nothing else  |
 | **ESP32-CAM Adapter Board (MB Shield)** | Easy USB flashing and stable power for the ESP32-CAM |
-| **ESP32 Development Board (WROOM-32)** | MQTT receiver and hardware controller |
-| **1.44" TFT or 1.54" IPS square display (SPI)** | Shows pixel/emoji happy & sad faces (bitmap C-arrays from [image2cpp](https://javl.github.io/image2cpp/)) |
-| **Active buzzer** | Audible alert |
-| **5 V / 2 A external power supply** | Stable power for the ESP32 boards |
-| **Heatsink (for ESP32-CAM)** | Heat dissipation during continuous streaming |
+| **ESP32 Development Board (WROOM-32)**  | MQTT receiver and hardware controller                |
+| **1.3" OLED Display Module (128×64, White, I2C / IIC)** | Shows pixel/emoji happy & sad faces (128×64 bitmap C-arrays from [image2cpp](https://javl.github.io/image2cpp/)) |
+| **Active buzzer**                       | Audible alert                                        |
+| **5 V / 2 A external power supply**     | Stable power for the ESP32 boards                    |
+| **Heatsink (for ESP32-CAM)**            | Heat dissipation during continuous streaming         |
 
 > ⚡ **Power note:** Streaming video draws bursts of current. Use a quality **5 V 2 A** supply (not a weak USB port) and fit a **heatsink** on the ESP32-CAM to avoid brown-outs, resets and thermal throttling.
 
-> 📝 *A servo motor was considered earlier and has been removed from the project scope.*
+> 📝 _A servo motor was considered earlier and has been removed from the project scope._
 
 ### Wiring
 
-Pin assignments are documented in [`docs/wiring.md`](docs/wiring.md) *(to be completed in Phase 3)*.
+![Posture Guard Circuit Diagram](docs/assets/posture_detector_circuit.png)
+
+> 🔌 _Full pin assignments, breadboard wiring, and electrical specifications are documented in [`docs/wiring.md`](docs/wiring.md). Editable schematic source: [`docs/assets/posture_detector_circuit.ckt`](docs/assets/posture_detector_circuit.ckt)._
 
 ---
 
 ## 💻 Software Stack
 
-| Layer | Technology |
-|---|---|
-| Video capture | ESP32-CAM firmware (Arduino/C++, HTTP MJPEG server) |
-| Computer vision | Python 3.10–3.12, OpenCV, MediaPipe Pose, NumPy |
-| Messaging | Eclipse Mosquitto (local MQTT broker), paho-mqtt |
+| Layer               | Technology                                                           |
+| ------------------- | -------------------------------------------------------------------- |
+| Video capture       | ESP32-CAM firmware (Arduino/C++, HTTP MJPEG server)                  |
+| Computer vision     | Python 3.10–3.12, OpenCV, MediaPipe Pose, NumPy                      |
+| Messaging           | Eclipse Mosquitto (local MQTT broker), paho-mqtt                     |
 | Hardware controller | Arduino/C++ on ESP32 Dev Board (MQTT client, display driver, buzzer) |
-| Dashboard | Home Assistant (MQTT integration) |
+| Dashboard           | Home Assistant (MQTT integration)                                    |
 
 ---
 
@@ -109,11 +98,11 @@ Pin assignments are documented in [`docs/wiring.md`](docs/wiring.md) *(to be com
 
 A frontal 2D camera cannot directly measure slouching, so Posture Guard combines three signals, each compared against **your own calibrated baseline** rather than fixed absolute values.
 
-| Signal | What is measured | Indicates |
-|---|---|---|
-| **Depth (Z)** | Nose distance relative to the camera (MediaPipe Z / apparent scale) | Leaning toward the screen |
-| **Head drop (Y)** | Vertical distance between nose and shoulder midpoint | Head dropping / forward slouch |
-| **Shoulder tilt** | Angle of the line between left and right shoulders | Leaning sideways |
+| Signal            | What is measured                                                    | Indicates                      |
+| ----------------- | ------------------------------------------------------------------- | ------------------------------ |
+| **Depth (Z)**     | Nose distance relative to the camera (MediaPipe Z / apparent scale) | Leaning toward the screen      |
+| **Head drop (Y)** | Vertical distance between nose and shoulder midpoint                | Head dropping / forward slouch |
+| **Shoulder tilt** | Angle of the line between left and right shoulders                  | Leaning sideways               |
 
 ### Auto-Calibration
 
@@ -136,26 +125,31 @@ When you first sit down, a **5-second calibration sequence** records your uprigh
 
 > Summary only. The full specification (payload schemas, state machine, controller behaviour, timings, test commands) is in **[`docs/mqtt_contract.md`](docs/mqtt_contract.md)**, which is the single source of truth for both the Python and ESP32 sides.
 
-| Topic | Publisher | Subscribers | QoS / Retain | Purpose |
-|---|---|---|---|---|
-| `postureguard/status` | Python | ESP32 Dev Board, HA | 1 / ✅ | `CALIBRATING` · `ACTIVE` · `SLEEP` |
-| `postureguard/posture` | Python | ESP32 Dev Board, HA | 1 / ✅ | Debounced verdict `GOOD` · `BAD` · `UNKNOWN` + reasons |
-| `postureguard/metrics` | Python | HA | 0 / ❌ | Numeric signals for graphs & tuning |
-| `postureguard/pipeline/availability` | Python (LWT) | ESP32 Dev Board, HA | 1 / ✅ | `online` / `offline` |
-| `postureguard/cmd` | HA / PC | Python, ESP32 Dev Board | 1 / ❌ never | `RECALIBRATE` · `SNOOZE` · `MUTE` |
-| `postureguard/device/availability` | ESP32 Dev Board (LWT) | HA | 1 / ✅ | `online` / `offline` |
-| `postureguard/device/state` | ESP32 Dev Board | HA | 0–1 / ✅ | Muted, snoozed, current display view |
+| Topic                                | Publisher             | Subscribers             | QoS / Retain | Purpose                                                |
+| ------------------------------------ | --------------------- | ----------------------- | ------------ | ------------------------------------------------------ |
+| `postureguard/status`                | Python                | ESP32 Dev Board, HA     | 1 / ✅       | `CALIBRATING` · `ACTIVE` · `SLEEP`                     |
+| `postureguard/posture`               | Python                | ESP32 Dev Board, HA     | 1 / ✅       | Debounced verdict `GOOD` · `BAD` · `UNKNOWN` + reasons |
+| `postureguard/metrics`               | Python                | HA                      | 0 / ❌       | Numeric signals for graphs & tuning                    |
+| `postureguard/pipeline/availability` | Python (LWT)          | ESP32 Dev Board, HA     | 1 / ✅       | `online` / `offline`                                   |
+| `postureguard/cmd`                   | HA / PC               | Python, ESP32 Dev Board | 1 / ❌ never | `RECALIBRATE` · `SNOOZE` · `MUTE`                      |
+| `postureguard/device/availability`   | ESP32 Dev Board (LWT) | HA                      | 1 / ✅       | `online` / `offline`                                   |
+| `postureguard/device/state`          | ESP32 Dev Board       | HA                      | 0–1 / ✅     | Muted, snoozed, current display view                   |
 
 **Conventions:** Python re-publishes status and posture every 10 s as a heartbeat (the controller shows a "no data" view if it stops). JSON payloads carry a schema version `"v"`, and a missing `v` means `1`. Receivers ignore unknown fields.
 
 **Example payloads**
 
 ```json
-{"status": "SLEEP"}
+{ "status": "SLEEP" }
 ```
 
 ```json
-{"v": 1, "posture": "BAD", "reasons": ["HEAD_DROP", "SHOULDER_TILT"], "ts": 1791648120}
+{
+  "v": 1,
+  "posture": "BAD",
+  "reasons": ["HEAD_DROP", "SHOULDER_TILT"],
+  "ts": 1791648120
+}
 ```
 
 ---
@@ -168,8 +162,14 @@ PostureGuard/
 ├── LICENSE
 ├── .gitignore
 ├── docs/
-│   ├── ROADMAP.md              # Step-by-step project roadmap
-│   ├── DESIGN_GUIDELINES.md    # Recommendations for CV, firmware, network, HA, hardware
+│   ├── assets/                 # Architecture wireframes & circuit schematics
+│   │   ├── posture_detector_circuit.ckt
+│   │   ├── posture_detector_circuit.png
+│   │   ├── posture_detector_wireframe.drawio
+│   │   └── posture_detector_wireframe.png
+│   ├── 01_ROADMAP.md           # Step-by-step project roadmap
+│   ├── 02_DESIGN_GUIDELINES.md # Recommendations for CV, firmware, network, HA, hardware
+│   ├── 03_Project_Rules_Book.md# Engineering standards & project rules
 │   ├── wiring.md               # Pin mappings & wiring diagrams
 │   └── mqtt_contract.md        # Topics & payload schema
 ├── pc/                         # Python computer-vision pipeline
@@ -230,10 +230,10 @@ cd PostureGuard
 
 ### 5. Flash the ESP32 Dev Board (controller firmware)
 
-1. Wire the **display** (SPI) and **active buzzer** per [`docs/wiring.md`](docs/wiring.md).
+1. Wire the **1.3" I2C OLED display** and **active buzzer** per [`docs/wiring.md`](docs/wiring.md).
 2. Copy `firmware/esp32_controller/secrets.h.example` → `secrets.h` and fill in Wi-Fi credentials and the **broker IP**.
-3. Generate happy/sad face bitmaps with **image2cpp**, sized to your display, and place the output C-arrays in `assets/`.
-4. Install the required Arduino libraries (MQTT client + display driver matching your panel), select **ESP32 Dev Module**, then upload.
+3. Generate happy/sad face bitmaps with **image2cpp** (sized 128×64 for the OLED), and place the output C-arrays in `assets/`.
+4. Install the required Arduino libraries (MQTT client + OLED driver e.g. U8g2 or Adafruit_SH1106G/SSD1306), select **ESP32 Dev Module**, then upload.
 5. Verify by publishing test messages with `mosquitto_pub` and watching the display and buzzer react.
 
 ### 6. Set up the Python CV pipeline
@@ -276,21 +276,21 @@ Edit `.env` with the **ESP32-CAM stream URL** and **MQTT broker address/credenti
 
 ## 🛠 Troubleshooting
 
-| Symptom | Likely cause / fix |
-|---|---|
-| ESP32-CAM keeps rebooting / brown-out | Insufficient power – use the 5 V 2 A supply and a good cable |
-| ESP32-CAM stream lags or drops | Overheating (add heatsink), weak Wi-Fi signal, or resolution too high |
-| Devices can't reach the broker | Firewall blocking port 1883, or Mosquitto not listening on the LAN |
-| Device can't connect to Wi-Fi | Router must broadcast **2.4 GHz** |
-| Display shows garbage / blank | Wrong driver for your panel (1.44" vs 1.54"), or wrong SPI pins |
-| Frequent false "BAD" posture | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time |
-| MediaPipe fails to install | Use a supported Python version (3.10–3.12) in a fresh virtual environment |
+| Symptom                               | Likely cause / fix                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| ESP32-CAM keeps rebooting / brown-out | Insufficient power – use the 5 V 2 A supply and a good cable                   |
+| ESP32-CAM stream lags or drops        | Overheating (add heatsink), weak Wi-Fi signal, or resolution too high          |
+| Devices can't reach the broker        | Firewall blocking port 1883, or Mosquitto not listening on the LAN             |
+| Device can't connect to Wi-Fi         | Router must broadcast **2.4 GHz**                                              |
+| Display shows garbage / blank         | Wrong OLED driver (SH1106 vs SSD1306), wrong I2C address (0x3C), or incorrect pins (GPIO 21/22) |
+| Frequent false "BAD" posture          | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time |
+| MediaPipe fails to install            | Use a supported Python version (3.10–3.12) in a fresh virtual environment      |
 
 ---
 
 ## 🗺 Project Roadmap
 
-See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the full phased plan.
+See [`docs/01_ROADMAP.md`](docs/01_ROADMAP.md) for the full phased plan.
 
 ---
 

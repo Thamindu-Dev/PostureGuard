@@ -62,6 +62,7 @@ Practical recommendations for every part of the system. All of them work within 
 - **Camera placement** matters most. Mount it centred on top of the monitor at eye level, angled slightly down, with even front lighting and no strong backlight.
 - Leave **airflow** around the ESP32-CAM, with the heatsink on the main chip.
 - **Label** boards and cables so credentials and firmware don't get mixed up.
+- Follow the official wiring schematics and pin assignments in [`wiring.md`](wiring.md) (schematic: [`assets/posture_detector_circuit.png`](assets/posture_detector_circuit.png)).
 
 ## 7. Team & Process
 
