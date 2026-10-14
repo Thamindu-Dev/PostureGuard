@@ -214,9 +214,9 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{5}{ESP32 Controller Hardware}{\partag}
 
 \begin{checklist}
-  \item Wire display (SPI) and active buzzer.
-  \item Confirm display driver/resolution (1.44\textquotedbl{} vs 1.54\textquotedbl), and test basic drawing.
-  \item Design happy/sad pixel/emoji faces; export via \textbf{image2cpp} as C-arrays sized for the display.
+  \item Wire 1.3\textquotedbl{} I2C OLED display and active buzzer per \href{../wiring.md}{\code{wiring.md}}.
+  \item Confirm OLED controller/address (SH1106 vs SSD1306, \code{0x3C}) and test drawing 128$\times$64 bitmaps.
+  \item Design happy/sad pixel/emoji faces; export via \textbf{image2cpp} as 128$\times$64 C-arrays for the OLED.
   \item Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
   \item Display states needed: happy, sad, (optional) calibrating indicator, \textbf{cleared/off} for SLEEP.
 \end{checklist}
@@ -301,7 +301,7 @@ See the \textbf{Design Guidelines \& Recommendations} document
   ESP32-CAM overheating / brown-out & Heatsink + dedicated 5\,V 2\,A supply + quality cable \\
   Router/IP changes break links & DHCP reservations; configurable addresses via \code{.env} / \code{secrets.h} \\
   Broker unreachable from ESP32s & Firewall rule for 1883; Mosquitto LAN listener; test early (Phase 1) \\
-  Display driver mismatch & Confirm exact panel/controller before wiring and choosing library \\
+  Display driver mismatch & Confirm exact OLED controller (SH1106 vs SSD1306) and I2C address (\code{0x3C}) in U8g2 / Adafruit library \\
   False alarms annoy users & Tunable thresholds and debounce; buzzer cooldown \\
   Secrets leaked to GitHub & \code{.gitignore} + \code{*.example} templates + review before first push \\
 \end{tabularx}

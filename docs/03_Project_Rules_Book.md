@@ -133,7 +133,7 @@
 
 ### 4.3 Buzzer & Peripheral Circuitry
 - **Buzzer Current Limit**: If using an active buzzer drawing $> 15\text{ mA}$, drive it via an NPN transistor (e.g., 2N2222) with a $1\text{ k}\Omega$ base resistor. Do not sink excessive current directly through ESP32 GPIO pins.
-- **Display Wiring**: Document all SPI pin connections (MOSI, CLK, CS, DC, RST) clearly and verify 3.3 V logic level compatibility.
+- **Display & Hardware Wiring**: Document all pin connections clearly (see [`docs/wiring.md`](wiring.md) and circuit schematic [`assets/posture_detector_circuit.png`](assets/posture_detector_circuit.png)) and verify 3.3 V logic level compatibility.
 
 ### 4.4 Camera Placement & Ergonomics
 - **Mounting Position**: Mount the ESP32-CAM centered directly on top of the primary computer monitor at eye level.

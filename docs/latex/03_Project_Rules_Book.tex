@@ -308,7 +308,7 @@ const unsigned char epd_bitmap_happy[] PROGMEM = { 0x00, 0x1f, ... };
 \subsection{Buzzer \& Peripheral Circuitry}
 \begin{itemize}
   \item \textbf{Buzzer Current Limit}: If using an active buzzer drawing $> 15\text{ mA}$, drive it via an NPN transistor (e.g., 2N2222) with a $1\text{ k}\Omega$ base resistor. Do not sink excessive current directly through ESP32 GPIO pins.
-  \item \textbf{Display Wiring}: Document all SPI pin connections (MOSI, CLK, CS, DC, RST) clearly and verify 3.3\,V logic level compatibility.
+  \item \textbf{Display \& Hardware Wiring}: Document all pin connections clearly (see \href{../wiring.md}{\code{wiring.md}} and schematic \code{assets/posture\_detector\_circuit.png}) and verify 3.3\,V logic level compatibility for the 1.3\textquotedbl{} I2C OLED.
 \end{itemize}
 
 \newpage

@@ -1,0 +1,133 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="Xv6_SpoYkzTE7N76ReCF">
+    <mxGraphModel grid="0" page="0" gridSize="10" guides="0" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;flowchart TB\n    subgraph Monitor_Unit [\&quot;🖥️ Monitor Unit (Hardware Board 1)\&quot;]\n        CAM[\&quot;📷 ESP32-CAM Module&lt;br/&gt;(OV2640 Camera + Built-in Wi-Fi)&lt;br/&gt;Power: 5V &amp; GND\&quot;]\n    end\n\n    subgraph Laptop_Unit [\&quot;💻 Processing Unit (Laptop)\&quot;]\n        PY[\&quot;🐍 Python Algorithm&lt;br/&gt;• OpenCV (Video Capture)&lt;br/&gt;• MediaPipe (Body Landmarks)&lt;br/&gt;• Posture Classification &amp; LWT\&quot;]\n    end\n\n    subgraph Server_Unit [\&quot;🖧 IoT Server\&quot;]\n        MQTT[\&quot;📡 Mosquitto MQTT Broker&lt;br/&gt;Topic: posture_guard/status\&quot;]\n        HA[\&quot;🏠 Home Assistant&lt;br/&gt;Live Dashboard &amp; Analytics\&quot;]\n        MQTT &lt;--&gt; HA\n    end\n\n    subgraph Desk_Unit [\&quot;🔔 Desk Feedback Unit (Hardware Board 2)\&quot;]\n        ESP[\&quot;🔲 ESP32 Dev Board&lt;br/&gt;(Wi-Fi MQTT Client)\&quot;]\n        OLED[\&quot;📺 1.3" OLED Display (128x64 White I2C)&lt;br/&gt;(Facial Expressions &amp; Auto-Sleep)\&quot;]\n        BUZ[\&quot;🔊 Active/Piezo Buzzer&lt;br/&gt;(Posture Alert Tone)\&quot;]\n\n        ESP -- \&quot;3.3V &amp; GND\&quot; --&gt; OLED\n        ESP -- \&quot;GPIO 21 (SDA) &amp; GPIO 22 (SCL)\&quot; --&gt; OLED\n        ESP -- \&quot;GPIO 26 (Signal) &amp; GND\&quot; --&gt; BUZ\n    end\n\n    CAM -. \&quot;📶 Wi-Fi HTTP Stream&lt;br/&gt;(http://192.168.1.x:81/stream)\&quot; .-&gt; PY\n    PY -. \&quot;📶 Wi-Fi (MQTT Publish)&lt;br/&gt;GOOD / SLOUCHING / OFFLINE\&quot; .-&gt; MQTT\n    MQTT -. \&quot;📶 Wi-Fi (MQTT Subscribe)&lt;br/&gt;Real-time Trigger\&quot; .-&gt; ESP\n\n    style Monitor_Unit fill:#e3f2fd,stroke:#1565c0,stroke-width:2px\n    style Laptop_Unit fill:#fff3e0,stroke:#e65100,stroke-width:2px\n    style Server_Unit fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px\n    style Desk_Unit fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px&quot;,&#xa;  &quot;config&quot;: null&#xa;}" id="pgZygaG3ALURvRFn7e2g-21">
+          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
+            <mxGeometry as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="🖥️ Monitor Unit (Hardware Board 1)" mermaidId="n:Monitor_Unit" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#e3f2fd;strokeColor=#1565c0;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🖥️ Monitor Unit (Hardware Board 1)" id="pgZygaG3ALURvRFn7e2g-22">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-21" style="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#e3f2fd;strokeColor=#1565c0;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="163" width="367" x="881" y="19" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="📷 ESP32-CAM Module&#xa;(OV2640 Camera + Built-in Wi-Fi)&#xa;Power: 5V &amp; GND" mermaidId="n:CAM" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="📷 ESP32-CAM Module&#xa;(OV2640 Camera + Built-in Wi-Fi)&#xa;Power: 5V &amp; GND" id="pgZygaG3ALURvRFn7e2g-23">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-22" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="93" width="297" x="35" y="45" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="💻 Processing Unit (Laptop)" mermaidId="n:Laptop_Unit" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#fff3e0;strokeColor=#e65100;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="💻 Processing Unit (Laptop)" id="pgZygaG3ALURvRFn7e2g-24">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-21" style="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#fff3e0;strokeColor=#e65100;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="182" width="348" x="1326" y="241" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="🐍 Python Algorithm&#xa;• OpenCV (Video Capture)&#xa;• MediaPipe (Body Landmarks)&#xa;• Posture Classification &amp; LWT" mermaidId="n:PY" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🐍 Python Algorithm&#xa;• OpenCV (Video Capture)&#xa;• MediaPipe (Body Landmarks)&#xa;• Posture Classification &amp; LWT" id="pgZygaG3ALURvRFn7e2g-25">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-24" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="112" width="278" x="35" y="45" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="🖧 IoT Server" mermaidId="n:Server_Unit" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#f3e5f5;strokeColor=#6a1b9a;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🖧 IoT Server" id="pgZygaG3ALURvRFn7e2g-26">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-21" style="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#f3e5f5;strokeColor=#6a1b9a;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="329" width="386" x="970" y="526" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="📡 Mosquitto MQTT Broker&#xa;Topic: posture_guard/status" mermaidId="n:MQTT" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="📡 Mosquitto MQTT Broker&#xa;Topic: posture_guard/status" id="pgZygaG3ALURvRFn7e2g-27">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-26" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="73" width="262" x="35" y="45" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="🏠 Home Assistant&#xa;Live Dashboard &amp; Analytics" mermaidId="n:HA" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🏠 Home Assistant&#xa;Live Dashboard &amp; Analytics" id="pgZygaG3ALURvRFn7e2g-28">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-26" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="73" width="253" x="98" y="231" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="" mermaidId="e:MQTT-&gt;HA#0" mermaidBaseStyle="curved=1;startArrow=block;startSize=7;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.6;exitY=1;entryX=0.5;entryY=0;" mermaidBaseValue="" id="pgZygaG3ALURvRFn7e2g-29">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-26" source="pgZygaG3ALURvRFn7e2g-27" style="curved=1;startArrow=block;startSize=7;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);exitX=0.6;exitY=1;entryX=0.5;entryY=0;rounded=0;" target="pgZygaG3ALURvRFn7e2g-28">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="224" y="162" />
+                <mxPoint x="224" y="206" />
+              </Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="🔔 Desk Feedback Unit (Hardware Board 2)" mermaidId="n:Desk_Unit" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#e8f5e9;strokeColor=#2e7d32;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🔔 Desk Feedback Unit (Hardware Board 2)" id="pgZygaG3ALURvRFn7e2g-30">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-21" style="html=1;whiteSpace=wrap;strokeWidth=2;verticalAlign=top;fillColor=#e8f5e9;strokeColor=#2e7d32;fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="310" width="685" x="70" y="304" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="🔲 ESP32 Dev Board&#xa;(Wi-Fi MQTT Client)" mermaidId="n:ESP" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🔲 ESP32 Dev Board&#xa;(Wi-Fi MQTT Client)" id="pgZygaG3ALURvRFn7e2g-31">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-30" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="73" width="206" x="311" y="45" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="📺 1.3" OLED Display (128x64 White I2C)&#xa;(Facial Expressions &amp; Auto-Sleep)" mermaidId="n:OLED" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="📺 1.3" OLED Display (128x64 White I2C)&#xa;(Facial Expressions &amp; Auto-Sleep)" id="pgZygaG3ALURvRFn7e2g-32">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-30" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="73" width="299" x="351" y="212" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="🔊 Active/Piezo Buzzer&#xa;(Posture Alert Tone)" mermaidId="n:BUZ" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" mermaidBaseValue="🔊 Active/Piezo Buzzer&#xa;(Posture Alert Tone)" id="pgZygaG3ALURvRFn7e2g-33">
+          <mxCell parent="pgZygaG3ALURvRFn7e2g-30" style="html=1;whiteSpace=wrap;strokeWidth=1;fillColor=light-dark(#ECECFF,#1f2020);strokeColor=light-dark(#9370DB,#cccccc);fontColor=light-dark(#333333,#cccccc);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;" vertex="1">
+            <mxGeometry height="73" width="230" x="35" y="212" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="3.3V &amp; GND" mermaidId="e:ESP-&gt;OLED#0" mermaidBaseStyle="curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.53;exitY=1;entryX=0.23;entryY=0;" mermaidBaseValue="3.3V &amp; GND" id="pgZygaG3ALURvRFn7e2g-34">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-30" source="pgZygaG3ALURvRFn7e2g-31" style="curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.53;exitY=1;entryX=0.23;entryY=0;rounded=0;" target="pgZygaG3ALURvRFn7e2g-32">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="323" y="165" />
+              </Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="GPIO 21 (SDA) &amp; GPIO 22 (SCL)" mermaidId="e:ESP-&gt;OLED#1" mermaidBaseStyle="curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.53;exitY=1;entryX=0.23;entryY=0;" mermaidBaseValue="GPIO 21 (SDA) &amp; GPIO 22 (SCL)" id="pgZygaG3ALURvRFn7e2g-35">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-30" source="pgZygaG3ALURvRFn7e2g-31" style="curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.53;exitY=1;entryX=0.23;entryY=0;rounded=0;" target="pgZygaG3ALURvRFn7e2g-32">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="323" y="165" />
+              </Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="GPIO 26 (Signal) &amp; GND" mermaidId="e:ESP-&gt;BUZ#0" mermaidBaseStyle="curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0;exitY=0.82;entryX=0.5;entryY=0;" mermaidBaseValue="GPIO 26 (Signal) &amp; GND" id="pgZygaG3ALURvRFn7e2g-36">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-30" source="pgZygaG3ALURvRFn7e2g-31" style="curved=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0;exitY=0.82;entryX=0.5;entryY=0;rounded=0;" target="pgZygaG3ALURvRFn7e2g-33">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="150" y="143" />
+                <mxPoint x="150" y="178" />
+              </Array>
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="📶 Wi-Fi HTTP Stream&#xa;(http://192.168.1.x:81/stream)" mermaidId="e:CAM-&gt;PY#0" mermaidBaseStyle="curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.5;exitY=1;entryX=0.5;entryY=0;" mermaidBaseValue="📶 Wi-Fi HTTP Stream&#xa;(http://192.168.1.x:81/stream)" id="pgZygaG3ALURvRFn7e2g-37">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-21" source="pgZygaG3ALURvRFn7e2g-23" style="curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.5;exitY=1;entryX=0.5;entryY=0;rounded=0;" target="pgZygaG3ALURvRFn7e2g-25">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="📶 Wi-Fi (MQTT Publish)&#xa;GOOD / SLOUCHING / OFFLINE" mermaidId="e:PY-&gt;MQTT#0" mermaidBaseStyle="curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.5;exitY=1;entryX=0.5;entryY=0;" mermaidBaseValue="📶 Wi-Fi (MQTT Publish)&#xa;GOOD / SLOUCHING / OFFLINE" id="pgZygaG3ALURvRFn7e2g-38">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-21" source="pgZygaG3ALURvRFn7e2g-25" style="curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.5;exitY=1;entryX=0.5;entryY=0;rounded=0;exitDx=0;exitDy=0;">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points" />
+              <mxPoint x="1533" y="408" as="sourcePoint" />
+              <mxPoint x="1137" y="572" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <UserObject label="📶 Wi-Fi (MQTT Subscribe)&#xa;Real-time Trigger" mermaidId="e:MQTT-&gt;ESP#0" mermaidBaseStyle="curved=1;dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);exitX=0.4;exitY=1;entryX=1;entryY=0.32;" mermaidBaseValue="📶 Wi-Fi (MQTT Subscribe)&#xa;Real-time Trigger" id="pgZygaG3ALURvRFn7e2g-39">
+          <mxCell edge="1" parent="pgZygaG3ALURvRFn7e2g-21" source="pgZygaG3ALURvRFn7e2g-27" style="dashed=1;dashPattern=2 3;fixDash=1;startArrow=none;endArrow=block;endSize=7;strokeColor=light-dark(#333333,#cccccc);html=1;fontSize=16;labelBackgroundColor=light-dark(#E8E8E88D,#2a2a2a8D);fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontColor=light-dark(#333333,#cccccc);rounded=1;edgeStyle=orthogonalEdgeStyle;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="pgZygaG3ALURvRFn7e2g-31">
+            <mxGeometry relative="1" x="-0.015" y="-35" as="geometry">
+              <mxPoint as="offset" />
+              <mxPoint x="1040.3719999999998" y="708.0029999999999" as="sourcePoint" />
+              <mxPoint x="808.75" y="402.03" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

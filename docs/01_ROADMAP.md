@@ -2,7 +2,7 @@
 
 Ordered task list. Complete each phase's **exit criteria** before moving on. Items marked 🔀 can be done in parallel by different team members.
 
-> 💡 See [`DESIGN_GUIDELINES.md`](DESIGN_GUIDELINES.md) for per-area recommendations (CV, firmware, network, Home Assistant, hardware, process) to apply while working through each phase.
+> 💡 See [`02_DESIGN_GUIDELINES.md`](02_DESIGN_GUIDELINES.md) for per-area recommendations (CV, firmware, network, Home Assistant, hardware, process) to apply while working through each phase.
 
 ---
 
@@ -83,9 +83,9 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Phase 5 – ESP32 Controller Hardware 🔀
 
-- [ ] Wire display (SPI) and active buzzer.
-- [ ] Confirm display driver/resolution (1.44" vs 1.54"), and test basic drawing.
-- [ ] Design happy/sad pixel/emoji faces; export via **image2cpp** as C-arrays sized for the display.
+- [ ] Wire 1.3" I2C OLED display and active buzzer per [`wiring.md`](wiring.md).
+- [ ] Confirm OLED controller/address (SH1106 vs SSD1306, 0x3C) and test drawing 128×64 bitmaps.
+- [ ] Design happy/sad pixel/emoji faces; export via **image2cpp** as 128×64 C-arrays for the OLED.
 - [ ] Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
 - [ ] Display states needed: happy, sad, (optional) calibrating indicator, **cleared/off** for SLEEP.
 
@@ -142,7 +142,7 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Phase 10 – Documentation, Demo & Submission
 
-- [ ] Complete `docs/mqtt_contract.md`, state-machine diagram, final architecture diagram.
+- [ ] Complete `docs/mqtt_contract.md`, state-machine diagram, final architecture diagram (see [`assets/posture_detector_wireframe.png`](assets/posture_detector_wireframe.png)).
 - [ ] Update README with real pin tables, screenshots/photos and a demo GIF.
 - [ ] Tag release `v1.0`.
 - [ ] Prepare the demo script (calibrate → slouch → alert → leave → sleep → return → wake).
@@ -161,6 +161,6 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 | ESP32-CAM overheating / brown-out | Heatsink + dedicated 5V 2A supply + quality cable |
 | Router/IP changes break links | DHCP reservations; configurable addresses via `.env` / `secrets.h` |
 | Broker unreachable from ESP32s | Firewall rule for 1883; Mosquitto LAN listener; test early (Phase 1) |
-| Display driver mismatch | Confirm exact panel/controller before wiring and choosing library |
+| Display driver mismatch | Confirm exact OLED controller (SH1106 vs SSD1306) and I2C address (0x3C) in U8g2 / Adafruit library |
 | False alarms annoy users | Tunable thresholds and debounce; buzzer cooldown |
 | Secrets leaked to GitHub | `.gitignore` + `*.example` templates + review before first push |
