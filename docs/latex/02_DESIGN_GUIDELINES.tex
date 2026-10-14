@@ -1,0 +1,219 @@
+% =====================================================================
+%  Posture Guard -- Design Guidelines & Recommendations
+%  Source: docs/DESIGN_GUIDELINES.md
+%  Build : pdflatex DESIGN_GUIDELINES.tex   (run twice for hyperlinks)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encoding & fonts ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{pifont}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.2cm,headheight=24pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{array,tabularx,booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+% ---------- Colour palette ----------
+\definecolor{pgPrimary}{HTML}{1F3A5F}
+\definecolor{pgAccent}{HTML}{2BB3A3}
+\definecolor{pgMuted}{HTML}{5B6B7F}
+\definecolor{pgLight}{HTML}{EEF3F8}
+\definecolor{noteC}{HTML}{0969DA}
+
+\hypersetup{
+  colorlinks=true, linkcolor=pgPrimary, urlcolor=pgAccent!80!black,
+  pdftitle={Posture Guard -- Design Guidelines \& Recommendations},
+  pdfauthor={Posture Guard Team}
+}
+
+% ---------- Headings ----------
+\titleformat{\section}{\Large\bfseries\color{pgPrimary}}{\thesection}{0.75em}{}[{\color{pgAccent}\titlerule[1pt]}]
+\titleformat{\subsection}{\large\bfseries\color{pgPrimary}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.9em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{pgMuted}Posture Guard}
+\fancyhead[R]{\small\color{pgMuted}Design Guidelines \& Recommendations}
+\fancyfoot[C]{\small\color{pgMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pgMuted!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Helpers ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.4em, itemsep=3pt, topsep=4pt, label={\color{pgAccent}\textbullet}}
+
+\newcommand{\code}[1]{{\normalfont\ttfamily\color{pgPrimary!85!black}#1}}
+\newcommand{\contract}{%
+  \tcbox[on line, colback=pgAccent!12, colframe=pgAccent, boxrule=0.4pt, arc=2pt,
+         left=2pt, right=2pt, top=0.5pt, bottom=0.5pt]{\scriptsize\bfseries\color{pgAccent!60!black}CONTRACT}}
+\newcommand{\thead}[1]{\textcolor{white}{\bfseries #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newtcolorbox{pgcallout}[2]{enhanced, breakable, colback=#1!5, colframe=#1,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, before skip=8pt, after skip=8pt,
+  fontupper=\small, before upper={{\color{#1}\bfseries #2}\par\smallskip}}
+
+\newcommand{\pgtitle}[2]{%
+  \begin{tcolorbox}[enhanced, colback=pgPrimary, colframe=pgPrimary, boxrule=0pt, arc=4pt,
+                    left=14pt, right=14pt, top=14pt, bottom=14pt,
+                    borderline west={4pt}{0pt}{pgAccent}]
+    {\color{pgAccent}\small\bfseries POSTURE GUARD}\par\smallskip
+    {\color{white}\huge\bfseries #1}\par\medskip
+    {\color{white!80!pgPrimary}\normalsize #2}
+  \end{tcolorbox}\vspace{6pt}}
+
+% =====================================================================
+\begin{document}
+\thispagestyle{plain}
+
+\pgtitle{Design Guidelines \& Recommendations}{%
+  Practical recommendations for every part of the system. All of them work within the finalized hardware stack.}
+
+Items tagged \contract{} affect the MQTT message format, so agree on them in Phase~1.
+
+% ---------------------------------------------------------------------
+\section{Computer Vision (Python)}
+
+\begin{itemize}
+  \item \textbf{Normalise by shoulder width.} Pixel values change with distance, camera angle and body size. Head drop divided by shoulder width stays stable.
+  \item \textbf{Don't treat MediaPipe Z as metric depth.} It is relative and noisy. Fuse it with a second cue (shoulder width in pixels or face size, which grow when the user leans in).
+  \item \textbf{Filter by landmark visibility.} Ignore frames where the nose or shoulders have low visibility scores.
+  \item \textbf{Smooth signals} (exponential moving average or median filter) before thresholding.
+  \item \textbf{Use hysteresis.} Enter BAD at a higher deviation than the one needed to return to GOOD (e.g.\ 15\,\% in, 8\,\% out). This prevents flicker near thresholds.
+  \item \textbf{Robust calibration.} Use the \textbf{median} over the 5\,s window. Reject and retry if the user moves too much. Re-calibrate after every SLEEP.
+  \item \textbf{Manual re-calibrate trigger} (MQTT command and/or key press). \contract
+  \item \textbf{Threading.} Read the stream in its own thread and always process the \emph{latest} frame, otherwise buffered frames cause growing latency.
+  \item \textbf{Model choice.} The lite/full pose model is enough (upper body only). 5--10 FPS is plenty.
+  \item \textbf{Record test footage} (good, slouch, lean-in, tilt, leave) and replay it offline to tune thresholds repeatably.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{ESP32-CAM Firmware}
+
+\begin{itemize}
+  \item Keep it \textbf{stream-only}, with no extra logic.
+  \item Use a \textbf{moderate resolution} (VGA/SVGA). It reduces heat, bandwidth and lag, and is enough for MediaPipe.
+  \item Enable \textbf{Wi-Fi auto-reconnect} and a watchdog/reboot if streaming stalls.
+  \item If the picture flickers, \textbf{fix exposure/white-balance} settings. Auto-exposure pumping destabilises landmarks.
+  \item Allow \textbf{one stream client at a time}. A second connection can starve the board.
+\end{itemize}
+
+\newpage
+% ---------------------------------------------------------------------
+\section{ESP32 Controller Firmware}
+
+\begin{itemize}
+  \item \textbf{Non-blocking design.} Drive buzzer and display with \code{millis()} timers, not \code{delay()}, so MQTT keeps running.
+  \item \textbf{LWT + retained ``online'' message} for availability. \contract
+  \item \textbf{Subscribe to a retained state topic} so the correct face is restored right after a reboot. \contract
+  \item \textbf{Buzzer pattern and cooldown.} For example 2 short beeps, then silence for $\geq$\,60\,s. Without it, users will switch the device off.
+  \item \textbf{Physical mute button} if a spare GPIO is available.
+  \item Store faces in \textbf{PROGMEM}. Redraw the display \textbf{only on state change}.
+  \item \textbf{Validate JSON defensively.} Ignore malformed or unknown payloads.
+  \item \textbf{No-data state.} If no heartbeat arrives within a timeout (Python died), show a distinct ``no data'' indicator instead of a stale face. \contract
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Networking \& MQTT}
+
+\begin{itemize}
+  \item \textbf{DHCP reservations} for PC, ESP32-CAM and ESP32 Dev Board.
+  \item \textbf{QoS 1 + retained} for state messages. \contract
+  \item \textbf{Publish on state change plus a slow heartbeat} (every 5--10\,s). Never publish per frame. \contract
+  \item Add a \textbf{schema version} field (\code{"v": 1}). \contract
+  \item \textbf{Authenticate Mosquitto} even on the LAN.
+  \item Beware \textbf{AP/client isolation} on campus or public routers. It blocks device-to-device traffic, so bring your own router for demos.
+  \item Run Mosquitto \textbf{as a service} so it survives PC restarts.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Home Assistant}
+
+\begin{itemize}
+  \item Use \textbf{MQTT Discovery} or well-structured YAML so entities appear cleanly.
+  \item Useful metrics: \textbf{minutes in bad posture per hour}, alerts per day, seated time per session.
+  \item Add a \textbf{``Recalibrate'' button} that publishes an MQTT command. \contract
+  \item Add an \textbf{alert snooze} (e.g.\ during meetings). \contract
+  \item \textbf{Decide the HA host early.} It must reach the PC's broker.
+\end{itemize}
+
+\newpage
+% ---------------------------------------------------------------------
+\section{Hardware}
+
+\begin{itemize}
+  \item Use a \textbf{good 5\,V 2\,A supply and short quality cables}. Poor cables cause most brown-outs.
+  \item Add a \textbf{100--470\,\textmu F capacitor} near the ESP32-CAM supply if it resets when streaming starts.
+  \item Check the \textbf{buzzer current}. Use a transistor if it exceeds safe GPIO current.
+  \item \textbf{Camera placement} matters most. Mount it centred on top of the monitor at eye level, angled slightly down, with even front lighting and no strong backlight.
+  \item Leave \textbf{airflow} around the ESP32-CAM, with the heatsink on the main chip.
+  \item \textbf{Label} boards and cables so credentials and firmware don't get mixed up.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Team \& Process}
+
+\begin{itemize}
+  \item \textbf{Finish the MQTT contract first (Phase 1)} so Python and firmware work can proceed independently.
+  \item \textbf{Mock for parallel work:} firmware tests with \code{mosquitto\_pub}; the CV developer tests with a laptop webcam and a dummy subscriber.
+  \item \textbf{Never commit credentials.} Use \code{*.example} templates and check \code{git log} before the first push.
+  \item \textbf{Short branches + PRs}, with at least one reviewer.
+  \item \textbf{Record a backup demo video early} and rehearse the demo at least twice.
+  \item \textbf{State limitations honestly} in the report: a frontal 2D camera uses proxy signals (lean-in, head drop, tilt), not true spinal posture, and calibration quality limits accuracy.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Optional Extras (if time allows)}
+
+\begin{itemize}
+  \item Posture-score trend in Home Assistant.
+  \item Calibration-in-progress animation on the display.
+  \item Per-user stored baselines to skip re-calibration at startup.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section*{Proposed MQTT Additions}
+
+Summary of all \contract{} items.
+
+\begin{pgcallout}{noteC}{Note}
+These are now specified in detail in the \textbf{MQTT Contract}
+(\href{mqtt_contract.pdf}{\code{mqtt\_contract}}).
+\end{pgcallout}
+
+{\small
+\renewcommand{\arraystretch}{1.45}
+\rowcolors{2}{pgLight}{white}
+\begin{tabularx}{\linewidth}{L{3.4cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Item} & \thead{Suggestion} \\
+  Heartbeat      & Python publishes state every 5--10\,s, plus on change \\
+  No-data state  & Controller shows ``no data'' if the heartbeat times out \\
+  QoS / retain   & QoS 1, retained for latest state \\
+  Schema version & \code{"v": 1} in every payload \\
+  Commands       & \code{postureguard/cmd} with \code{RECALIBRATE}, \code{SNOOZE}, \code{MUTE} \\
+  Availability   & Controller LWT on \code{postureguard/device/availability} \\
+\end{tabularx}
+}
+
+\end{document}

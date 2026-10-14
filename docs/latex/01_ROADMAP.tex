@@ -1,0 +1,310 @@
+% =====================================================================
+%  Posture Guard -- Project Roadmap
+%  Source: docs/ROADMAP.md
+%  Build : pdflatex ROADMAP.tex   (run twice for the table of contents)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encoding & fonts ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{pifont}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.2cm,headheight=24pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{array,tabularx,booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+
+% ---------- Colour palette ----------
+\definecolor{pgPrimary}{HTML}{1F3A5F}
+\definecolor{pgAccent}{HTML}{2BB3A3}
+\definecolor{pgMuted}{HTML}{5B6B7F}
+\definecolor{pgLight}{HTML}{EEF3F8}
+\definecolor{tipC}{HTML}{1A7F37}
+\definecolor{impC}{HTML}{8250DF}
+
+\hypersetup{
+  colorlinks=true, linkcolor=pgPrimary, urlcolor=pgAccent!80!black,
+  pdftitle={Posture Guard -- Project Roadmap},
+  pdfauthor={Posture Guard Team}
+}
+
+% ---------- Headings ----------
+\titleformat{\section}{\Large\bfseries\color{pgPrimary}}{}{0pt}{}[{\color{pgAccent}\titlerule[1pt]}]
+\titlespacing*{\section}{0pt}{1.6em}{0.9em}
+\titlecontents{section}[0pt]{\vspace{2pt}}{}{}{\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{pgMuted}Posture Guard}
+\fancyhead[R]{\small\color{pgMuted}Project Roadmap}
+\fancyfoot[C]{\small\color{pgMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pgMuted!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- Helpers ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.4em, itemsep=2pt, topsep=3pt, label={\color{pgAccent}\textbullet}}
+
+% Checklist (Markdown "- [ ]")
+\newlist{checklist}{itemize}{2}
+\setlist[checklist]{leftmargin=1.7em, itemsep=3pt, topsep=4pt, label={\color{pgPrimary}$\square$}}
+
+\makeatletter\newcommand{\pgtoc}{\@starttoc{toc}}\makeatother
+\newcommand{\code}[1]{{\normalfont\ttfamily\color{pgPrimary!85!black}#1}}
+\newcommand{\thead}[1]{\textcolor{white}{\bfseries #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Parallel-work badge (replaces the Markdown shuffle emoji)
+\newcommand{\partag}{%
+  \tcbox[on line, colback=impC!10, colframe=impC, boxrule=0.4pt, arc=2pt,
+         left=2pt, right=2pt, top=0.5pt, bottom=0.5pt]{\scriptsize\bfseries\color{impC}PARALLEL}}
+
+% Phase heading: \phase{number}{title}{parallel badge or empty}
+\newcommand{\phase}[3]{%
+  \section[Phase #1 -- #2]{%
+    \tcbox[on line, colback=pgAccent, colframe=pgAccent, boxrule=0pt, arc=3pt,
+           left=4pt, right=4pt, top=1pt, bottom=1pt]{\color{white}\normalsize PHASE #1}\ #2\hfill #3}}
+
+% Exit-criteria box
+\newcommand{\exitcrit}[1]{%
+  \begin{tcolorbox}[enhanced, colback=tipC!6, colframe=tipC, boxrule=0pt, leftrule=3pt,
+                    arc=0pt, outer arc=0pt, left=8pt, right=8pt, top=5pt, bottom=5pt,
+                    before skip=10pt, after skip=4pt]
+    {\color{tipC}\bfseries Exit criteria:}\ #1
+  \end{tcolorbox}}
+
+\newtcolorbox{pgcallout}[2]{enhanced, breakable, colback=#1!5, colframe=#1,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, before skip=8pt, after skip=8pt,
+  fontupper=\small, before upper={{\color{#1}\bfseries #2}\par\smallskip}}
+
+\newcommand{\pgtitle}[2]{%
+  \begin{tcolorbox}[enhanced, colback=pgPrimary, colframe=pgPrimary, boxrule=0pt, arc=4pt,
+                    left=14pt, right=14pt, top=14pt, bottom=14pt,
+                    borderline west={4pt}{0pt}{pgAccent}]
+    {\color{pgAccent}\small\bfseries POSTURE GUARD}\par\smallskip
+    {\color{white}\huge\bfseries #1}\par\medskip
+    {\color{white!80!pgPrimary}\normalsize #2}
+  \end{tcolorbox}\vspace{6pt}}
+
+% =====================================================================
+\begin{document}
+\thispagestyle{plain}
+
+\pgtitle{Project Roadmap}{Ordered task list from planning to final submission.}
+
+Complete each phase's \textbf{exit criteria} before moving on. Items marked \partag{} can be done in parallel by different team members.
+
+\begin{pgcallout}{pgAccent!80!black}{Tip}
+See the \textbf{Design Guidelines \& Recommendations} document
+(\href{DESIGN_GUIDELINES.pdf}{\code{DESIGN\_GUIDELINES}}) for per-area recommendations
+(CV, firmware, network, Home Assistant, hardware, process) to apply while working through each phase.
+\end{pgcallout}
+
+{\small
+\begin{tcolorbox}[colback=pgLight, colframe=pgLight, arc=3pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+                  title={\color{pgPrimary}\bfseries Contents}, colbacktitle=pgLight, coltitle=pgPrimary]
+\pgtoc
+\end{tcolorbox}
+}
+
+% ---------------------------------------------------------------------
+\phase{0}{Planning \& Repository Setup}{}
+
+\begin{checklist}
+  \item Assign roles: CV/Python $\cdot$ ESP32 firmware $\cdot$ Networking/MQTT/HA $\cdot$ Hardware \& docs.
+  \item Add \code{README.md}, \code{.gitignore}, \code{docs/ROADMAP.md} to the repo.
+  \item Agree on branching (\code{main} stable, \code{dev}, feature branches) and PR review rules.
+  \item Create the folder structure (\code{pc/}, \code{firmware/}, \code{homeassistant/}, \code{mosquitto/}, \code{docs/}, \code{tests/}).
+  \item Create GitHub Issues/Project board from this roadmap.
+  \item Verify all hardware has arrived (ESP32-CAM, MB Shield, ESP32 Dev Board, display, buzzer, 5\,V 2\,A PSU, heatsink, jumper wires).
+\end{checklist}
+
+\exitcrit{Everyone can clone, branch and push; roles assigned.}
+
+\newpage
+
+% ---------------------------------------------------------------------
+\phase{1}{Network \& MQTT Foundation}{}
+
+\begin{checklist}
+  \item Set up the Wi-Fi router (2.4\,GHz); create \textbf{DHCP reservations} for PC, ESP32-CAM, ESP32 Dev Board.
+  \item Install Mosquitto on the PC; configure LAN listener (port 1883) and authentication policy.
+  \item Open firewall port 1883 (private profile).
+  \item Test broker from a second device with \code{mosquitto\_pub} / \code{mosquitto\_sub}.
+  \item \textbf{Review \& sign off the MQTT contract} in \code{mqtt\_contract.md} (draft v0.1 exists), confirming:
+  \begin{itemize}
+    \item Topic names, payload JSON schema, QoS, retained flags.
+    \item States: \code{ACTIVE}, \code{CALIBRATING}, \code{SLEEP}, posture \code{GOOD}/\code{BAD}.
+    \item Heartbeat interval, ``no data'' timeout, schema version field (\code{"v"}).
+    \item Command topic (\code{RECALIBRATE}, \code{SNOOZE}, \code{MUTE}).
+    \item Last-Will (LWT) for the ESP32 controller availability.
+  \end{itemize}
+\end{checklist}
+
+\exitcrit{Messages flow between two LAN devices through the PC broker; contract signed off by all members.}
+
+% ---------------------------------------------------------------------
+\phase{2}{ESP32-CAM Video Streaming}{\partag}
+
+\begin{checklist}
+  \item Mount ESP32-CAM on MB Shield; confirm flashing works.
+  \item Flash an HTTP MJPEG stream firmware (camera only -- no other logic).
+  \item Keep Wi-Fi credentials in a git-ignored \code{secrets.h}; commit \code{secrets.h.example}.
+  \item Tune resolution/quality/frame-rate for the OV3660 (balance latency vs.\ detail).
+  \item Attach heatsink; run the stream for $\geq$\,30\,min on the 5\,V 2\,A supply and note stability/temperature.
+  \item Decide camera placement (monitor top, eye level, $\sim$50--80\,cm) and document it.
+\end{checklist}
+
+\exitcrit{Stable stream readable from the PC for 30+ minutes without reboots or heavy lag.}
+
+% ---------------------------------------------------------------------
+\phase{3}{CV Pipeline Prototyping (PC)}{\partag}
+
+\emph{Develop first with the laptop webcam, then switch to the ESP32-CAM stream.}
+
+\begin{checklist}
+  \item Create Python venv, \code{requirements.txt} (OpenCV, MediaPipe, NumPy, paho-mqtt).
+  \item Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
+  \item Run MediaPipe Pose; visualise landmarks; confirm nose + both shoulders are reliably detected.
+  \item Implement metric extraction (design on paper first):
+  \begin{itemize}
+    \item \textbf{Depth (Z)} -- nose depth/apparent scale relative to baseline.
+    \item \textbf{Head drop (Y)} -- nose-to-shoulder-midpoint vertical distance, normalised by shoulder width.
+    \item \textbf{Shoulder tilt} -- angle of the shoulder line.
+  \end{itemize}
+  \item Apply \textbf{smoothing} (moving average / EMA) and landmark-visibility filtering to reduce jitter.
+  \item Design \textbf{auto-calibration}: 5-second window, discard low-visibility frames, take median as baseline, handle failure/retry.
+  \item Define thresholds as \textbf{deviations from baseline} (not absolute numbers) and a \textbf{debounce timer} for ``continuous'' bad posture.
+  \item Record test sessions (good posture, slouch, lean-in, tilt, leaving the seat) and tune thresholds.
+  \item Add unit tests for the decision logic using recorded/synthetic metric sequences.
+\end{checklist}
+
+\exitcrit{Offline pipeline classifies GOOD/BAD correctly on the team's test scenarios with acceptable false-alarm rate.}
+
+% ---------------------------------------------------------------------
+\phase{4}{Presence Detection \& Sleep/Wake Logic}{}
+
+\begin{checklist}
+  \item Implement a \textbf{no-landmark timer}; 60\,s $\rightarrow$ state \code{SLEEP}.
+  \item On reappearance $\rightarrow$ wake, and decide whether to \textbf{re-calibrate} (recommended after SLEEP).
+  \item Define behaviour for edge cases: partial occlusion, very low light, multiple people, user standing.
+  \item Add a state machine diagram: \code{CALIBRATING} $\rightarrow$ \code{ACTIVE} $\rightleftarrows$ \code{SLEEP} to \code{docs/}.
+\end{checklist}
+
+\exitcrit{State machine behaves correctly in tests, with transitions logged.}
+
+% ---------------------------------------------------------------------
+\phase{5}{ESP32 Controller Hardware}{\partag}
+
+\begin{checklist}
+  \item Wire display (SPI) and active buzzer.
+  \item Confirm display driver/resolution (1.44\textquotedbl{} vs 1.54\textquotedbl), and test basic drawing.
+  \item Design happy/sad pixel/emoji faces; export via \textbf{image2cpp} as C-arrays sized for the display.
+  \item Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
+  \item Display states needed: happy, sad, (optional) calibrating indicator, \textbf{cleared/off} for SLEEP.
+\end{checklist}
+
+\exitcrit{Each face and the buzzer can be triggered manually from the board.}
+
+% ---------------------------------------------------------------------
+\phase{6}{ESP32 MQTT Integration}{}
+
+\begin{checklist}
+  \item Connect the controller to Wi-Fi and the broker; implement auto-reconnect.
+  \item Subscribe to the contract topics; parse JSON payloads safely.
+  \item Map: \code{GOOD} $\rightarrow$ happy face; \code{BAD} $\rightarrow$ sad face + buzzer; \code{SLEEP} $\rightarrow$ clear display; wake on next valid message.
+  \item Publish availability (online + LWT offline).
+  \item Test with \code{mosquitto\_pub} before connecting the Python pipeline.
+\end{checklist}
+
+\exitcrit{Controller reacts correctly to every contract message, and recovers from Wi-Fi/broker outages.}
+
+% ---------------------------------------------------------------------
+\phase{7}{Python \texorpdfstring{$\rightarrow$}{->} MQTT Integration}{}
+
+\begin{checklist}
+  \item Add paho-mqtt publisher to the pipeline; \textbf{publish on state change} (plus a slow heartbeat), not every frame.
+  \item Load broker/stream settings from \code{.env} (not hard-coded).
+  \item Handle broker disconnects with automatic reconnection.
+  \item End-to-end test: ESP32-CAM $\rightarrow$ Python $\rightarrow$ Mosquitto $\rightarrow$ ESP32 display/buzzer.
+  \item Measure end-to-end latency (slouch $\rightarrow$ feedback); target a few seconds including debounce.
+\end{checklist}
+
+\exitcrit{Full loop works live with both ESP32 boards.}
+
+% ---------------------------------------------------------------------
+\phase{8}{Home Assistant Dashboard}{}
+
+\begin{checklist}
+  \item Install Home Assistant (decide host: must reach the PC's broker).
+  \item Add MQTT integration; create entities for posture state, system status, controller availability.
+  \item Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
+  \item Export sanitised config to \code{homeassistant/} (no secrets/databases).
+\end{checklist}
+
+\exitcrit{Dashboard shows live data and history during a full session.}
+
+% ---------------------------------------------------------------------
+\phase{9}{Hardening \& Reliability}{}
+
+\begin{checklist}
+  \item Soak test: multi-hour continuous run (ESP32-CAM temperature, memory leaks, reconnects).
+  \item Power-cycle tests: start devices in random order; system must recover without manual steps.
+  \item Test varied lighting, clothing, chairs and different users.
+  \item Add logging (git-ignored) for debugging; add a simple way to trigger re-calibration.
+  \item Review security: broker authentication, no secrets in repo (\code{git log} check).
+\end{checklist}
+
+\exitcrit{System runs unattended for a full work session with no intervention.}
+
+% ---------------------------------------------------------------------
+\phase{10}{Documentation, Demo \& Submission}{}
+
+\begin{checklist}
+  \item Complete \code{docs/mqtt\_contract.md}, state-machine diagram, final architecture diagram.
+  \item Update README with real pin tables, screenshots/photos and a demo GIF.
+  \item Tag release \code{v1.0}.
+  \item Prepare the demo script (calibrate $\rightarrow$ slouch $\rightarrow$ alert $\rightarrow$ leave $\rightarrow$ sleep $\rightarrow$ return $\rightarrow$ wake).
+  \item Prepare a backup plan for demo day (recorded video, spare cables/PSU, phone hotspot-free local router).
+  \item Write the final report: design decisions, limitations (frontal 2D view), future work.
+\end{checklist}
+
+\exitcrit{Demo rehearsed twice; repository clean and complete.}
+
+% ---------------------------------------------------------------------
+\section{Key Risks \& Mitigations}
+
+{\small
+\renewcommand{\arraystretch}{1.45}
+\rowcolors{2}{pgLight}{white}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{6.2cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Risk} & \thead{Mitigation} \\
+  Frontal 2D camera gives noisy depth/slouch signals & Per-user calibration, smoothing, 3-signal fusion, debounce \\
+  ESP32-CAM overheating / brown-out & Heatsink + dedicated 5\,V 2\,A supply + quality cable \\
+  Router/IP changes break links & DHCP reservations; configurable addresses via \code{.env} / \code{secrets.h} \\
+  Broker unreachable from ESP32s & Firewall rule for 1883; Mosquitto LAN listener; test early (Phase 1) \\
+  Display driver mismatch & Confirm exact panel/controller before wiring and choosing library \\
+  False alarms annoy users & Tunable thresholds and debounce; buzzer cooldown \\
+  Secrets leaked to GitHub & \code{.gitignore} + \code{*.example} templates + review before first push \\
+\end{tabularx}
+}
+
+\end{document}

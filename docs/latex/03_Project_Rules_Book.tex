@@ -1,0 +1,416 @@
+% =====================================================================
+%  Posture Guard -- Project Rules Book
+%  Engineering, Firmware, Python Pipeline & Hardware Standards
+%  Source: docs/Project_Rules_Book.md
+%  Build : pdflatex Project_Rules_Book.tex   (run twice for TOC & refs)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encoding & fonts ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{pifont}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.0cm,headheight=24pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{array,tabularx,booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{hyperref}
+
+% ---------- Colour palette ----------
+\definecolor{pgPrimary}{HTML}{1F3A5F}
+\definecolor{pgAccent}{HTML}{2BB3A3}
+\definecolor{pgMuted}{HTML}{5B6B7F}
+\definecolor{pgLight}{HTML}{EEF3F8}
+\definecolor{pgCode}{HTML}{F6F8FA}
+\definecolor{noteC}{HTML}{0969DA}
+\definecolor{tipC}{HTML}{1A7F37}
+\definecolor{impC}{HTML}{8250DF}
+\definecolor{warnC}{HTML}{9A6700}
+\definecolor{cautC}{HTML}{CF222E}
+
+\hypersetup{
+  colorlinks=true, linkcolor=pgPrimary, urlcolor=pgAccent!80!black,
+  pdftitle={Posture Guard -- Project Rules Book},
+  pdfauthor={Posture Guard Team}
+}
+
+% ---------- Headings ----------
+\titleformat{\section}{\Large\bfseries\color{pgPrimary}}{\thesection}{0.75em}{}[{\color{pgAccent}\titlerule[1pt]}]
+\titleformat{\subsection}{\large\bfseries\color{pgPrimary}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{pgPrimary}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.9em}
+\titlespacing*{\subsection}{0pt}{1.3em}{0.5em}
+\titlespacing*{\subsubsection}{0pt}{1.0em}{0.3em}
+\titlecontents{section}[1.8em]{\vspace{2pt}}{\contentslabel{1.8em}}{\hspace*{-1.8em}}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[4.2em]{}{\contentslabel{2.4em}}{}{\titlerule*[0.6pc]{.}\contentspage}
+\setcounter{tocdepth}{2}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{pgMuted}Posture Guard}
+\fancyhead[R]{\small\color{pgMuted}Project Rules Book -- Engineering Standards}
+\fancyfoot[C]{\small\color{pgMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pgMuted!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- General helpers ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.4em, itemsep=2.5pt, topsep=3pt, label={\color{pgAccent}\textbullet}}
+\setlist[enumerate]{leftmargin=1.8em, itemsep=3pt, topsep=3pt, label={\color{pgPrimary}\bfseries\arabic*.}}
+
+\makeatletter\newcommand{\pgtoc}{\@starttoc{toc}}\makeatother
+\newcommand{\code}[1]{{\normalfont\ttfamily\color{pgPrimary!85!black}#1}}
+\newcommand{\thead}[1]{\textcolor{white}{\bfseries #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Table environment: \begin{pgtable}{colspec} ... \end{pgtable}
+\newenvironment{pgtable}[1]
+  {\par\smallskip\noindent\small\renewcommand{\arraystretch}{1.4}\rowcolors{2}{pgLight}{white}%
+   \tabularx{\linewidth}{#1}}
+  {\endtabularx\par\smallskip}
+
+% Alert boxes
+\newtcolorbox{pgcallout}[2]{enhanced, breakable, colback=#1!5, colframe=#1,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, before skip=8pt, after skip=8pt,
+  fontupper=\small, before upper={{\color{#1}\bfseries #2}\par\smallskip}}
+\newenvironment{importantbox}{\begin{pgcallout}{impC}{Important}}{\end{pgcallout}}
+\newenvironment{notebox}{\begin{pgcallout}{noteC}{Note}}{\end{pgcallout}}
+\newenvironment{warningbox}{\begin{pgcallout}{warnC}{Warning}}{\end{pgcallout}}
+
+% Code listings
+\lstset{
+  basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true,
+  backgroundcolor=\color{pgCode}, frame=single, rulecolor=\color{pgMuted!30},
+  framesep=6pt, xleftmargin=6pt, xrightmargin=6pt, aboveskip=8pt, belowskip=8pt,
+  breaklines=true, breakatwhitespace=false, showstringspaces=false, upquote=true,
+  postbreak=\mbox{\textcolor{pgMuted}{$\hookrightarrow$}\space},
+  keywordstyle=\color{impC}\bfseries, stringstyle=\color{tipC!90!black},
+  commentstyle=\color{pgMuted}\itshape
+}
+
+% Title macro
+\newcommand{\pgtitle}[2]{%
+  \begin{tcolorbox}[enhanced, colback=pgPrimary, colframe=pgPrimary, boxrule=0pt, arc=4pt,
+                    left=14pt, right=14pt, top=14pt, bottom=14pt,
+                    borderline west={4pt}{0pt}{pgAccent}]
+    {\color{pgAccent}\small\bfseries POSTURE GUARD $\cdot$ ENGINEERING RULES}\par\smallskip
+    {\color{white}\huge\bfseries #1}\par\medskip
+    {\color{white!80!pgPrimary}\normalsize #2}
+  \end{tcolorbox}\vspace{4pt}}
+
+% =====================================================================
+\begin{document}
+\thispagestyle{plain}
+
+\pgtitle{Project Rules Book}{Mandatory Technical, Firmware, Python Pipeline \& Hardware Standards}
+
+\begin{pgtable}{L{3.6cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Property} & \thead{Value} \\
+  \textbf{Status}         & Official Engineering Standard v1.0 \\
+  \textbf{Applies to}     & Python CV Pipeline $\cdot$ ESP32 Firmware $\cdot$ Hardware $\cdot$ Team \\
+  \textbf{Messaging Spec} & Governed separately in \href{mqtt_contract.pdf}{\code{docs/mqtt\_contract.md}} \\
+\end{pgtable}
+
+\begin{importantbox}
+This document establishes the \textbf{mandatory technical and process rules} for all Posture Guard development. It covers the Python processing server, ESP32 firmware, physical hardware deployment, and team engineering workflows. All MQTT topic and payload specifications are defined in \textbf{\href{mqtt_contract.pdf}{mqtt\_contract}} and are not duplicated here.
+\end{importantbox}
+
+{\small
+\begin{tcolorbox}[breakable, colback=pgLight, colframe=pgLight, arc=3pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+                  title={\color{pgPrimary}\bfseries Contents}, colbacktitle=pgLight, coltitle=pgPrimary]
+\pgtoc
+\end{tcolorbox}
+}
+
+\newpage
+% =====================================================================
+\section{Core Architectural Principles}\label{sec:principles}
+
+\begin{enumerate}
+  \item \textbf{Strict Component Segregation}:
+  \begin{itemize}
+    \item \textbf{ESP32-CAM}: Video capture and streaming \emph{only}. Contains zero computer vision, business logic, or MQTT code.
+    \item \textbf{Python Pipeline (PC)}: Video analysis, landmark extraction, metric computation, baseline calibration, and state decision making. Publishes state facts to MQTT.
+    \item \textbf{ESP32 Controller}: Subscribes to MQTT facts and translates them into physical outputs (display faces and buzzer tones). Does not calculate posture metrics.
+    \item \textbf{Home Assistant}: Passive observer and dashboard consumer. Logs metrics and issues user commands.
+  \end{itemize}
+  \item \textbf{Local-First Execution}: The entire system operates strictly over the local 2.4\,GHz Wi-Fi router. No external cloud dependencies or internet access are permitted for core monitoring and alerting.
+  \item \textbf{Decoupled by Contract}: Software components interact exclusively through MQTT messages conforming to \href{mqtt_contract.pdf}{\code{docs/mqtt\_contract.md}}. Teams develop against mocks until integration phases.
+\end{enumerate}
+
+% =====================================================================
+\section{Python Server \& Computer Vision Pipeline Rules (\texttt{pc/})}\label{sec:python}
+
+\subsection{Video Stream Ingestion \& Threading}
+\begin{itemize}
+  \item \textbf{Dedicated Ingestion Thread}: OpenCV \code{VideoCapture} must run inside an isolated background thread that continually consumes frames from the ESP32-CAM HTTP MJPEG stream.
+  \item \textbf{Drop-Old Frame Policy}: The processing loop must always read the \emph{latest} frame in a single-element buffer. Buffered stale frames lead to runaway latency and delayed alerts.
+  \item \textbf{Auto-Reconnection}: If frame acquisition fails for $\ge 3$ consecutive seconds, the capture thread must release the stream, back off exponentially (1\,s, 2\,s, 4\,s, max 10\,s), and re-instantiate the HTTP stream.
+  \item \textbf{Laptop Webcam Fallback}: Provide an environment flag (\code{DEV\_CAMERA\_SOURCE=0}) allowing developers to test against local webcams without physical ESP32-CAM hardware.
+\end{itemize}
+
+\subsection{MediaPipe Pose \& Landmark Extraction}
+\begin{itemize}
+  \item \textbf{Model Selection}: Use MediaPipe Pose with \code{model\_complexity=1} (or \code{0} on low-power machines) and \code{enable\_segmentation=False}. Full-body heavy models waste CPU without improving upper-body tracking.
+  \item \textbf{Target Landmarks}: The pipeline tracks Landmark 0 (Nose), Landmark 11 (Left Shoulder), and Landmark 12 (Right Shoulder).
+  \item \textbf{Visibility Threshold}: Ignore any frame where the visibility score of the nose or either shoulder falls below $\text{MIN\_VISIBILITY} = 0.65$.
+\end{itemize}
+
+\newpage
+
+\subsection{Posture Geometry \& Metric Extraction}
+\begin{itemize}
+  \item \textbf{Distance Normalisation}: Never rely on raw pixel displacements. Normalize vertical nose-to-shoulder distances by the instantaneous inter-shoulder pixel width:
+  \begin{equation*}
+    \text{Normalized Head Drop} = \frac{|Y_{\text{nose}} - Y_{\text{shoulder\_midpoint}}|}{\|P_{\text{shoulder\_left}} - P_{\text{shoulder\_right}}\|}
+  \end{equation*}
+  \item \textbf{Depth (Z-Axis) Fusion}: MediaPipe Pose Z values are relative and noisy. Depth change must fuse the Z coordinate with apparent shoulder width scaling:
+  \begin{equation*}
+    \Delta Z_{\text{apparent}} = \alpha \cdot \frac{W_{\text{shoulder}}}{W_{\text{baseline\_shoulder}}} + (1 - \alpha) \cdot \Delta Z_{\text{mediapipe}}
+  \end{equation*}
+  \item \textbf{Shoulder Tilt}: Calculate the angle of the shoulder vector relative to the horizontal axis:
+  \begin{equation*}
+    \theta_{\text{tilt}} = \left| \arctan2\left(Y_{\text{right}} - Y_{\text{left}}, X_{\text{right}} - X_{\text{left}}\right) \right| \times \frac{180^\circ}{\pi}
+  \end{equation*}
+\end{itemize}
+
+\newpage
+\subsection{Signal Conditioning \& Hysteresis}
+\begin{itemize}
+  \item \textbf{Noise Filtering}: Apply an Exponential Moving Average (EMA) or rolling median filter (window size = 5 frames) to each extracted signal before threshold comparison:
+  \begin{equation*}
+    S_t = \beta \cdot S_{t-1} + (1 - \beta) \cdot X_t, \quad \beta = 0.7
+  \end{equation*}
+  \item \textbf{Hysteresis Banding}: To prevent threshold chatter at boundaries, enforce a dual-threshold hysteresis margin:
+  \begin{itemize}
+    \item Enter \code{BAD} state when metric deviation exceeds $+15\%$ of baseline.
+    \item Return to \code{GOOD} state only when deviation falls below $+8\%$ of baseline.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Auto-Calibration Engine}
+\begin{itemize}
+  \item \textbf{Calibration Window}: Capture landmarks over a 5.0-second window while the user sits upright.
+  \item \textbf{Median Aggregation}: Baseline values must be calculated using the \textbf{median} of all valid frames collected, discarding frames with visibility $< 0.8$.
+  \item \textbf{Motion Rejection \& Retry}: If the standard deviation of shoulder positions during calibration exceeds the movement threshold, discard the run, publish \code{reason: RETRY}, and prompt the user to hold still.
+  \item \textbf{Mandatory Re-Calibration on Wake}: When the system transitions from \code{SLEEP} back to presence, a full re-calibration cycle must automatically execute.
+\end{itemize}
+
+\subsection{Decision Logic \& Debouncing}
+\begin{itemize}
+  \item \textbf{Debounce Timer}: Poor posture must persist continuously for \code{BAD\_DEBOUNCE\_S} (default 10\,s) before publishing \code{posture: BAD}. Transient movements (scratching nose, stretching) must reset the debounce counter.
+  \item \textbf{State Machine Integrity}: The pipeline must adhere strictly to the states \code{CALIBRATING}, \code{ACTIVE}, and \code{SLEEP}.
+\end{itemize}
+
+\subsection{Python Code Quality \& Architecture}
+\begin{itemize}
+  \item \textbf{Language \& Runtime}: Python 3.10 to 3.12.
+  \item \textbf{Code Style}: Strictly follow PEP 8. Use type annotations (\code{typing}) across all pipeline functions and classes.
+  \item \textbf{Dependencies}: Pin all dependencies in \code{pc/requirements.txt} (\code{opencv-python}, \code{mediapipe}, \code{numpy}, \code{paho-mqtt}, \code{python-dotenv}).
+  \item \textbf{Configuration}: Load all configurable thresholds, IP addresses, and MQTT settings from \code{.env} via \code{pydantic-settings} or \code{python-dotenv}. Never hardcode IP addresses or secrets in Python code.
+  \item \textbf{Logging}: Use Python's built-in \code{logging} module with structured formats (timestamp, level, module, message). Do not use raw \code{print()} statements in production code.
+\end{itemize}
+
+\newpage
+% =====================================================================
+\section{Arduino \& ESP32 Firmware Rules (\texttt{firmware/})}\label{sec:firmware}
+
+\subsection{ESP32-CAM Firmware Standards (\texttt{firmware/esp32\_cam\_stream/})}
+\begin{enumerate}
+  \item \textbf{Single Responsibility}: The ESP32-CAM firmware must only initialize the camera sensor, connect to Wi-Fi, and serve HTTP MJPEG streams. No image processing, no MQTT client, and no peripheral logic.
+  \item \textbf{Resolution \& Thermal Budget}: Default resolution must be configured to \textbf{SVGA (800$\times$600)} or \textbf{VGA (640$\times$480)} at JPEG quality 12. Higher resolutions (e.g., UXGA) cause severe thermal throttling, frame rate collapse, and brown-out reboots.
+  \item \textbf{Fixed Camera Settings}: Disable auto-exposure pumping after initial startup if lighting is stable. Fluctuating auto-exposure introduces noise into MediaPipe landmark coordinates.
+  \item \textbf{Single Client Guard}: Reject or drop secondary HTTP stream connections. The ESP32-CAM cannot sustain multiple video streaming sockets simultaneously.
+  \item \textbf{Watchdog \& Recovery}: Enable the hardware Task Watchdog Timer (WDT) with an 8-second timeout. If the camera DMA frame buffer stalls, trigger a clean hardware reboot.
+\end{enumerate}
+
+\subsection{ESP32 Controller Firmware Standards (\texttt{firmware/esp32\_controller/})}
+
+\subsubsection{Rule 1: Strict Non-Blocking Execution}
+\begin{itemize}
+  \item \textbf{\code{delay()} is Strictly Forbidden}: The use of \code{delay()} anywhere inside \code{loop()} or event handlers is a critical violation.
+  \item \textbf{\code{millis()} Timers Only}: All intervals, buzzer beeps, cooldown periods, and screen redraws must be tracked using timestamp arithmetic:
+\begin{lstlisting}[language=C++]
+if (millis() - lastActionTime >= ACTION_INTERVAL) {
+    lastActionTime = millis();
+    // execute non-blocking task
+}
+\end{lstlisting}
+  \item \textbf{MQTT Keepalive Preservation}: Long-running blocking loops starve the MQTT client's background \code{loop()} call, triggering broker disconnects. \code{mqttClient.loop()} must execute every iteration without blocking.
+\end{itemize}
+
+\subsubsection{Rule 2: Memory \& Flash Optimization}
+\begin{itemize}
+  \item \textbf{PROGMEM Bitmaps}: All image2cpp graphics arrays (faces, icons) must be declared with \code{const unsigned char PROGMEM} to reside in Flash memory (\code{.rodata}), never in dynamic RAM:
+\begin{lstlisting}[language=C++]
+const unsigned char epd_bitmap_happy[] PROGMEM = { 0x00, 0x1f, ... };
+\end{lstlisting}
+  \item \textbf{Zero Heap Fragmentation}: Avoid dynamic \code{String} concatenation in \code{loop()}. Use static character buffers (\code{char buf[64]}) and \code{snprintf()}.
+  \item \textbf{Static JSON Allocation}: For \code{ArduinoJson}, use \code{StaticJsonDocument<256>} sized to match the maximum contract payload ($< 200\text{ bytes}$). Do not use dynamic memory allocations on the heap.
+\end{itemize}
+
+\subsubsection{Rule 3: Display Driver \& Redraw Rules}
+\begin{itemize}
+  \item \textbf{Redraw Only on State Change}: Never redraw the display on every loop iteration or on recurring MQTT heartbeat messages. Store \code{currentView} and only execute screen updates when \code{targetView != currentView}.
+  \item \textbf{Differential / Area Drawing}: Clear or overwrite only the display area that changed to eliminate visual display flickering.
+\end{itemize}
+
+\newpage
+\subsubsection{Rule 4: Buzzer Behavior \& Acoustic Fatigue}
+\begin{itemize}
+  \item \textbf{Acoustic Restraint}: Buzzer alerts must consist of 2 short beeps (150\,ms on, 100\,ms off, 150\,ms on). Continuous or screeching tones are strictly prohibited.
+  \item \textbf{Enforced Cooldown}: When posture remains \code{BAD}, repeat reminder beeps only after \code{BUZZER\_COOLDOWN\_S} ($\ge 60\text{ s}$).
+  \item \textbf{Hardware \& Software Mute}: Honor both the MQTT \code{MUTE} command and any optional physical mute toggle switch connected to a GPIO pin.
+\end{itemize}
+
+\subsubsection{Rule 5: Defensive Parsing \& Fault Recovery}
+\begin{itemize}
+  \item \textbf{Defensive JSON Checks}: Always verify that required keys exist before reading values. If a payload is malformed or an unknown enum value is received, ignore it gracefully without crashing or rebooting.
+  \item \textbf{Network Auto-Reconnect}: If Wi-Fi or MQTT disconnects, the firmware must non-blockingly attempt reconnection every 5 seconds while keeping display state unchanged.
+  \item \textbf{Hardware Watchdog}: Initialize \code{esp\_task\_wdt} with a 10-second timeout to recover from unexpected hardware lockups.
+\end{itemize}
+
+% =====================================================================
+\section{Hardware, Electrical \& Physical Deployment Rules}\label{sec:hardware}
+
+\subsection{Power Delivery \& Decoupling}
+\begin{itemize}
+  \item \textbf{External 5\,V 2\,A Supply Mandatory}: Power both ESP32 boards from a dedicated regulated 5\,V / 2\,A external power supply. \textbf{Never power the ESP32-CAM from a laptop USB port or cheap unpowered hub during video streaming}, as current spikes up to 450\,mA cause brown-out resets (\code{Brownout detector was triggered}).
+  \item \textbf{Decoupling Capacitor}: Solder or seat a \textbf{100\,\textmu F to 470\,\textmu F electrolytic capacitor} directly across the 5\,V and GND pins of the ESP32-CAM board to absorb Wi-Fi RF power transmission surges.
+  \item \textbf{Cable Gauge}: Use short, high-quality USB/power cables ($\le 1\text{ m}$) with thick conductors (24 AWG or better) to avoid voltage drop under load.
+\end{itemize}
+
+\subsection{Thermal Management}
+\begin{itemize}
+  \item \textbf{Mandatory Heatsink}: Affix an aluminum ceramic heatsink with thermal tape directly onto the metal RF shielding/SoC of the ESP32-CAM.
+  \item \textbf{Airflow}: Do not enclose the ESP32-CAM in an airtight container. Provide ventilation slots above and below the board for convection cooling.
+\end{itemize}
+
+\subsection{Buzzer \& Peripheral Circuitry}
+\begin{itemize}
+  \item \textbf{Buzzer Current Limit}: If using an active buzzer drawing $> 15\text{ mA}$, drive it via an NPN transistor (e.g., 2N2222) with a $1\text{ k}\Omega$ base resistor. Do not sink excessive current directly through ESP32 GPIO pins.
+  \item \textbf{Display Wiring}: Document all SPI pin connections (MOSI, CLK, CS, DC, RST) clearly and verify 3.3\,V logic level compatibility.
+\end{itemize}
+
+\newpage
+
+\subsection{Camera Placement \& Ergonomics}
+\begin{itemize}
+  \item \textbf{Mounting Position}: Mount the ESP32-CAM centered directly on top of the primary computer monitor at eye level.
+  \item \textbf{Angle \& Distance}: Tilt the lens downward by $5^\circ$ to $10^\circ$, keeping the user's upper torso, neck, and head centered in frame at a distance of 50\,cm to 80\,cm.
+  \item \textbf{Lighting Conditions}: Maintain even diffuse front lighting. Avoid sitting with strong background lighting (e.g., an open window directly behind the user), which causes silhouette landmark failure.
+\end{itemize}
+
+% =====================================================================
+\section{Home Assistant Integration Rules (\texttt{homeassistant/})}\label{sec:ha}
+
+\begin{enumerate}
+  \item \textbf{Repository Sanitization}: Never commit Home Assistant databases (\code{home-assistant\_v2.db}), cache folders (\code{.storage}), or authentication keys.
+  \item \textbf{Secrets File}: All broker credentials and internal network IPs in Home Assistant YAML must reference \code{!secret} variables mapped to a git-ignored \code{secrets.yaml}. Commit \code{secrets.yaml.example} as a template.
+  \item \textbf{Entity Discovery \& Configuration}:
+  \begin{itemize}
+    \item Model the pipeline availability via \code{binary\_sensor} with device class \code{connectivity}.
+    \item Posture status and metrics must be published as standard sensors with appropriate \code{icon} attributes and unit representations.
+  \end{itemize}
+  \item \textbf{Database Retention}: Do not record high-frequency raw metric data (T3) indefinitely. Configure \code{recorder} filters to retain posture state changes (T2) while expiring raw floating-point metrics after 24 hours.
+\end{enumerate}
+
+% =====================================================================
+\section{Testing, Verification \& Quality Assurance}\label{sec:qa}
+
+\subsection{Parallel Development Mocking}
+\begin{itemize}
+  \item \textbf{Firmware Development Without Python}: Test ESP32 display faces and buzzer logic by injecting commands using \code{mosquitto\_pub} from the PC terminal.
+  \item \textbf{Python Development Without ESP32}: Validate pose extraction using recorded MP4 test clips or the laptop webcam, outputting metrics to the terminal and MQTT with a dummy subscriber (\code{mosquitto\_sub}).
+\end{itemize}
+
+\subsection{Test Datasets \& Scenario Testing}
+\begin{itemize}
+  \item \textbf{Test Session Recordings}: Record 5 reference test videos covering:
+  \begin{enumerate}
+    \item \emph{Baseline Upright Sitting} (ideal calibration)
+    \item \emph{Forward Slouch / Head Drop}
+    \item \emph{Screen Lean-In} (depth compression)
+    \item \emph{Sideways Slump / Shoulder Tilt}
+    \item \emph{Seat Vacancy} (auto-sleep trigger)
+  \end{enumerate}
+  \item \textbf{Automated Logic Testing}: Maintain unit tests in \code{tests/} that feed synthetic metric streams into the posture decision state machine to verify thresholding and debounce math.
+\end{itemize}
+
+\subsection{Soak \& Resilience Testing}
+\begin{itemize}
+  \item \textbf{Continuous Soak Test}: The complete system must run unattended for $\ge 2\text{ hours}$ without memory leaks in Python, ESP32 brown-outs, or Wi-Fi dropped frames.
+  \item \textbf{Disorderly Boot Test}: Verify system auto-recovery when power-cycling devices in random sequences:
+  \begin{itemize}
+    \item Restart broker while pipeline and controller run.
+    \item Reboot ESP32-CAM while Python pipeline is running.
+    \item Reboot ESP32 controller while Python pipeline is running.
+    \item The system must resume full operation without manual user intervention.
+  \end{itemize}
+\end{itemize}
+
+\newpage
+% =====================================================================
+\section{Team Workflow, Git \& Version Control Rules}\label{sec:git}
+
+\subsection{Branching Strategy}
+\begin{itemize}
+  \item \textbf{\code{main}}: Production-ready, stable, tagged releases only. Direct commits and force pushes are strictly prohibited.
+  \item \textbf{\code{dev}}: Main integration branch for sprint deliverables.
+  \item \textbf{\code{feat/<area>-<description>}}: Feature branches (e.g., \code{feat/cv-depth-filter}, \code{feat/esp32-display-driver}, \code{feat/ha-dashboard}).
+  \item \textbf{\code{fix/<area>-<issue>}}: Bug fix branches.
+\end{itemize}
+
+\subsection{Pull Requests \& Review Standards}
+\begin{itemize}
+  \item Every PR into \code{dev} or \code{main} requires \textbf{at least one approving code review} from another team member.
+  \item PRs must pass code quality checks (no syntax errors, linted code, no extraneous files).
+  \item Keep pull requests small and focused on a single task from \href{ROADMAP.pdf}{\code{docs/ROADMAP.md}}.
+\end{itemize}
+
+\subsection{Secrets Prevention Policy}
+\begin{itemize}
+  \item \textbf{Strictly No Secrets in Git}: Wi-Fi SSIDs/passwords, MQTT broker credentials, and private tokens must never be committed.
+  \item \textbf{Template Files Required}: Every configuration requiring credentials must provide a tracked \code{.example} template (\code{pc/.env.example}, \code{firmware/esp32controller/secrets.h.example}, etc.).
+  \item \textbf{Pre-Push Inspection}: Verify \code{git status} and \code{git diff --staged} before every commit to ensure no \code{.env} or \code{secrets.h} files are staged.
+\end{itemize}
+
+\subsection{Live Demonstration Rules}
+\begin{itemize}
+  \item \textbf{Rehearsals}: The live presentation demo must be rehearsed end-to-end at least twice on the target router.
+  \item \textbf{Emergency Offline Router}: Campus/university Wi-Fi networks block device-to-device traffic (client isolation). Always bring a dedicated local Wi-Fi router for live demonstrations.
+  \item \textbf{Backup Demo Video}: Record a high-definition video walkthrough of the full working system at the end of Phase 9 to guarantee demonstration credit in case of hardware failure on demo day.
+\end{itemize}
+
+% =====================================================================
+\section{Role Responsibilities}\label{sec:roles}
+
+\begin{pgtable}{L{4.2cm}L{6.2cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Role} & \thead{Primary Deliverables} & \thead{Rule Enforcement} \\
+  \textbf{CV \& Python Engineer} & \code{pc/} pipeline, MediaPipe tuning, calibration logic & Stream threading, PEP 8, metric normalisation \\
+  \textbf{Firmware Engineer}     & \code{firmware/} code for ESP32-CAM and ESP32 Controller & Non-blocking \code{millis()}, \code{PROGMEM}, buzzer safety \\
+  \textbf{Network \& HA Lead}    & Mosquitto broker setup, Home Assistant dashboard, router QoS & Firewall rules, DHCP reservations, HA sanitization \\
+  \textbf{Hardware \& QA Lead}   & Circuit assembly, heatsinks, power supply, test recordings & 5\,V 2\,A PSU, decoupling capacitor, soak testing \\
+\end{pgtable}
+
+\end{document}

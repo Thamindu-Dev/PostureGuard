@@ -1,0 +1,166 @@
+# Posture Guard – Project Roadmap
+
+Ordered task list. Complete each phase's **exit criteria** before moving on. Items marked 🔀 can be done in parallel by different team members.
+
+> 💡 See [`DESIGN_GUIDELINES.md`](DESIGN_GUIDELINES.md) for per-area recommendations (CV, firmware, network, Home Assistant, hardware, process) to apply while working through each phase.
+
+---
+
+## Phase 0 – Planning & Repository Setup
+
+- [ ] Assign roles: CV/Python · ESP32 firmware · Networking/MQTT/HA · Hardware & docs.
+- [ ] Add `README.md`, `.gitignore`, `docs/ROADMAP.md` to the repo.
+- [ ] Agree on branching (`main` stable, `dev`, feature branches) and PR review rules.
+- [ ] Create the folder structure (`pc/`, `firmware/`, `homeassistant/`, `mosquitto/`, `docs/`, `tests/`).
+- [ ] Create GitHub Issues/Project board from this roadmap.
+- [ ] Verify all hardware has arrived (ESP32-CAM, MB Shield, ESP32 Dev Board, display, buzzer, 5V 2A PSU, heatsink, jumper wires).
+
+**Exit:** Everyone can clone, branch and push; roles assigned.
+
+---
+
+## Phase 1 – Network & MQTT Foundation
+
+- [ ] Set up the Wi-Fi router (2.4 GHz); create **DHCP reservations** for PC, ESP32-CAM, ESP32 Dev Board.
+- [ ] Install Mosquitto on the PC; configure LAN listener (port 1883) and authentication policy.
+- [ ] Open firewall port 1883 (private profile).
+- [ ] Test broker from a second device with `mosquitto_pub` / `mosquitto_sub`.
+- [ ] **Review & sign off the MQTT contract** in [`mqtt_contract.md`](mqtt_contract.md) (draft v0.1 exists), confirming:
+  - Topic names, payload JSON schema, QoS, retained flags.
+  - States: `ACTIVE`, `CALIBRATING`, `SLEEP`, posture `GOOD`/`BAD`.
+  - Heartbeat interval, "no data" timeout, schema version field (`"v"`).
+  - Command topic (`RECALIBRATE`, `SNOOZE`, `MUTE`).
+  - Last-Will (LWT) for the ESP32 controller availability.
+
+**Exit:** Messages flow between two LAN devices through the PC broker; contract signed off by all members.
+
+---
+
+## Phase 2 – ESP32-CAM Video Streaming 🔀
+
+- [ ] Mount ESP32-CAM on MB Shield; confirm flashing works.
+- [ ] Flash an HTTP MJPEG stream firmware (camera only – no other logic).
+- [ ] Keep Wi-Fi credentials in a git-ignored `secrets.h`; commit `secrets.h.example`.
+- [ ] Tune resolution/quality/frame-rate for the OV3660 (balance latency vs. detail).
+- [ ] Attach heatsink; run the stream for ≥ 30 min on the 5V 2A supply and note stability/temperature.
+- [ ] Decide camera placement (monitor top, eye level, ~50–80 cm) and document it.
+
+**Exit:** Stable stream readable from the PC for 30+ minutes without reboots or heavy lag.
+
+---
+
+## Phase 3 – CV Pipeline Prototyping (PC) 🔀
+
+*Develop first with the laptop webcam, then switch to the ESP32-CAM stream.*
+
+- [ ] Create Python venv, `requirements.txt` (OpenCV, MediaPipe, NumPy, paho-mqtt).
+- [ ] Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
+- [ ] Run MediaPipe Pose; visualise landmarks; confirm nose + both shoulders are reliably detected.
+- [ ] Implement metric extraction (design on paper first):
+  - **Depth (Z)** – nose depth/apparent scale relative to baseline.
+  - **Head drop (Y)** – nose-to-shoulder-midpoint vertical distance, normalised by shoulder width.
+  - **Shoulder tilt** – angle of the shoulder line.
+- [ ] Apply **smoothing** (moving average / EMA) and landmark-visibility filtering to reduce jitter.
+- [ ] Design **auto-calibration**: 5-second window, discard low-visibility frames, take median as baseline, handle failure/retry.
+- [ ] Define thresholds as **deviations from baseline** (not absolute numbers) and a **debounce timer** for "continuous" bad posture.
+- [ ] Record test sessions (good posture, slouch, lean-in, tilt, leaving the seat) and tune thresholds.
+- [ ] Add unit tests for the decision logic using recorded/synthetic metric sequences.
+
+**Exit:** Offline pipeline classifies GOOD/BAD correctly on the team's test scenarios with acceptable false-alarm rate.
+
+---
+
+## Phase 4 – Presence Detection & Sleep/Wake Logic
+
+- [ ] Implement a **no-landmark timer**; 60 s → state `SLEEP`.
+- [ ] On reappearance → wake, and decide whether to **re-calibrate** (recommended after SLEEP).
+- [ ] Define behaviour for edge cases: partial occlusion, very low light, multiple people, user standing.
+- [ ] Add a state machine diagram: `CALIBRATING → ACTIVE ⇄ SLEEP` to `docs/`.
+
+**Exit:** State machine behaves correctly in tests, with transitions logged.
+
+---
+
+## Phase 5 – ESP32 Controller Hardware 🔀
+
+- [ ] Wire display (SPI) and active buzzer.
+- [ ] Confirm display driver/resolution (1.44" vs 1.54"), and test basic drawing.
+- [ ] Design happy/sad pixel/emoji faces; export via **image2cpp** as C-arrays sized for the display.
+- [ ] Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
+- [ ] Display states needed: happy, sad, (optional) calibrating indicator, **cleared/off** for SLEEP.
+
+**Exit:** Each face and the buzzer can be triggered manually from the board.
+
+---
+
+## Phase 6 – ESP32 MQTT Integration
+
+- [ ] Connect the controller to Wi-Fi and the broker; implement auto-reconnect.
+- [ ] Subscribe to the contract topics; parse JSON payloads safely.
+- [ ] Map: `GOOD` → happy face; `BAD` → sad face + buzzer; `SLEEP` → clear display; wake on next valid message.
+- [ ] Publish availability (online + LWT offline).
+- [ ] Test with `mosquitto_pub` before connecting the Python pipeline.
+
+**Exit:** Controller reacts correctly to every contract message, and recovers from Wi-Fi/broker outages.
+
+---
+
+## Phase 7 – Python → MQTT Integration
+
+- [ ] Add paho-mqtt publisher to the pipeline; **publish on state change** (plus a slow heartbeat), not every frame.
+- [ ] Load broker/stream settings from `.env` (not hard-coded).
+- [ ] Handle broker disconnects with automatic reconnection.
+- [ ] End-to-end test: ESP32-CAM → Python → Mosquitto → ESP32 display/buzzer.
+- [ ] Measure end-to-end latency (slouch → feedback); target a few seconds including debounce.
+
+**Exit:** Full loop works live with both ESP32 boards.
+
+---
+
+## Phase 8 – Home Assistant Dashboard
+
+- [ ] Install Home Assistant (decide host: must reach the PC's broker).
+- [ ] Add MQTT integration; create entities for posture state, system status, controller availability.
+- [ ] Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
+- [ ] Export sanitised config to `homeassistant/` (no secrets/databases).
+
+**Exit:** Dashboard shows live data and history during a full session.
+
+---
+
+## Phase 9 – Hardening & Reliability
+
+- [ ] Soak test: multi-hour continuous run (ESP32-CAM temperature, memory leaks, reconnects).
+- [ ] Power-cycle tests: start devices in random order; system must recover without manual steps.
+- [ ] Test varied lighting, clothing, chairs and different users.
+- [ ] Add logging (git-ignored) for debugging; add a simple way to trigger re-calibration.
+- [ ] Review security: broker authentication, no secrets in repo (`git log` check).
+
+**Exit:** System runs unattended for a full work session with no intervention.
+
+---
+
+## Phase 10 – Documentation, Demo & Submission
+
+- [ ] Complete `docs/mqtt_contract.md`, state-machine diagram, final architecture diagram.
+- [ ] Update README with real pin tables, screenshots/photos and a demo GIF.
+- [ ] Tag release `v1.0`.
+- [ ] Prepare the demo script (calibrate → slouch → alert → leave → sleep → return → wake).
+- [ ] Prepare a backup plan for demo day (recorded video, spare cables/PSU, phone hotspot-free local router).
+- [ ] Write the final report: design decisions, limitations (frontal 2D view), future work.
+
+**Exit:** Demo rehearsed twice; repository clean and complete.
+
+---
+
+## Key Risks & Mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Frontal 2D camera gives noisy depth/slouch signals | Per-user calibration, smoothing, 3-signal fusion, debounce |
+| ESP32-CAM overheating / brown-out | Heatsink + dedicated 5V 2A supply + quality cable |
+| Router/IP changes break links | DHCP reservations; configurable addresses via `.env` / `secrets.h` |
+| Broker unreachable from ESP32s | Firewall rule for 1883; Mosquitto LAN listener; test early (Phase 1) |
+| Display driver mismatch | Confirm exact panel/controller before wiring and choosing library |
+| False alarms annoy users | Tunable thresholds and debounce; buzzer cooldown |
+| Secrets leaked to GitHub | `.gitignore` + `*.example` templates + review before first push |

@@ -1,0 +1,738 @@
+% =====================================================================
+%  Posture Guard -- MQTT Contract (Project Rules Book)
+%  Source: docs/Project_Rules_Book.md
+%  Build : pdflatex Project_Rules_Book.tex   (run twice for TOC & refs)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encoding & fonts ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{inconsolata}
+\usepackage{microtype}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{pifont}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.0cm,headheight=24pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{array,tabularx,booktabs}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{hyperref}
+
+% ---------- Colour palette ----------
+\definecolor{pgPrimary}{HTML}{1F3A5F}
+\definecolor{pgAccent}{HTML}{2BB3A3}
+\definecolor{pgMuted}{HTML}{5B6B7F}
+\definecolor{pgLight}{HTML}{EEF3F8}
+\definecolor{pgCode}{HTML}{F6F8FA}
+\definecolor{noteC}{HTML}{0969DA}
+\definecolor{tipC}{HTML}{1A7F37}
+\definecolor{impC}{HTML}{8250DF}
+\definecolor{warnC}{HTML}{9A6700}
+\definecolor{cautC}{HTML}{CF222E}
+
+\hypersetup{
+  colorlinks=true, linkcolor=pgPrimary, urlcolor=pgAccent!80!black,
+  pdftitle={Posture Guard -- MQTT Contract},
+  pdfauthor={Posture Guard Team}
+}
+
+% ---------- Headings ----------
+\titleformat{\section}{\Large\bfseries\color{pgPrimary}}{\thesection}{0.75em}{}[{\color{pgAccent}\titlerule[1pt]}]
+\titleformat{\subsection}{\large\bfseries\color{pgPrimary}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{pgPrimary}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.9em}
+\titlespacing*{\subsection}{0pt}{1.3em}{0.5em}
+\titlespacing*{\subsubsection}{0pt}{1.0em}{0.3em}
+\titlecontents{section}[1.8em]{\vspace{2pt}}{\contentslabel{1.8em}}{\hspace*{-1.8em}}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[4.2em]{}{\contentslabel{2.4em}}{}{\titlerule*[0.6pc]{.}\contentspage}
+\setcounter{tocdepth}{2}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{pgMuted}Posture Guard}
+\fancyhead[R]{\small\color{pgMuted}MQTT Contract -- Draft v0.1}
+\fancyfoot[C]{\small\color{pgMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pgMuted!40}\leaders\hrule height \headrulewidth\hfill}}
+
+% ---------- General helpers ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.4em, itemsep=2pt, topsep=3pt, label={\color{pgAccent}\textbullet}}
+\setlist[enumerate]{leftmargin=1.8em, itemsep=3pt, topsep=3pt, label={\color{pgPrimary}\bfseries\arabic*.}}
+\newlist{checklist}{itemize}{1}
+\setlist[checklist]{leftmargin=1.7em, itemsep=3pt, topsep=4pt, label={\color{pgPrimary}$\square$}}
+
+\makeatletter\newcommand{\pgtoc}{\@starttoc{toc}}\makeatother
+\newcommand{\code}[1]{{\normalfont\ttfamily\color{pgPrimary!85!black}#1}}
+\newcommand{\thead}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\yes}{\textcolor{tipC}{\ding{51}}}
+\newcommand{\no}{\textcolor{cautC}{\ding{55}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Table environment: \begin{pgtable}{colspec} ... \end{pgtable}
+\newenvironment{pgtable}[1]
+  {\par\smallskip\noindent\small\renewcommand{\arraystretch}{1.4}\rowcolors{2}{pgLight}{white}%
+   \tabularx{\linewidth}{#1}}
+  {\endtabularx\par\smallskip}
+\newenvironment{pgtablesm}[1]
+  {\par\smallskip\noindent\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.45}%
+   \rowcolors{2}{pgLight}{white}\tabularx{\linewidth}{#1}}
+  {\endtabularx\par\smallskip}
+
+% GitHub-style alert boxes
+\newtcolorbox{pgcallout}[2]{enhanced, breakable, colback=#1!5, colframe=#1,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, before skip=8pt, after skip=8pt,
+  fontupper=\small, before upper={{\color{#1}\bfseries #2}\par\smallskip}}
+\newenvironment{notebox}{\begin{pgcallout}{noteC}{Note}}{\end{pgcallout}}
+\newenvironment{tipbox}{\begin{pgcallout}{tipC}{Tip}}{\end{pgcallout}}
+\newenvironment{importantbox}{\begin{pgcallout}{impC}{Important}}{\end{pgcallout}}
+\newenvironment{warningbox}{\begin{pgcallout}{warnC}{Warning}}{\end{pgcallout}}
+\newenvironment{cautionbox}{\begin{pgcallout}{cautC}{Caution}}{\end{pgcallout}}
+\newtcolorbox{quotebox}{enhanced, breakable, colback=pgMuted!5, colframe=pgMuted,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt, before skip=8pt, after skip=8pt,
+  fontupper=\small\itshape}
+
+% ---------- Code listings ----------
+\lstdefinelanguage{json}{
+  morestring=[b]", morekeywords={true,false,null}, sensitive=true
+}
+\lstset{
+  basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true,
+  backgroundcolor=\color{pgCode}, frame=single, rulecolor=\color{pgMuted!30},
+  framesep=6pt, xleftmargin=6pt, xrightmargin=6pt, aboveskip=8pt, belowskip=8pt,
+  breaklines=true, breakatwhitespace=false, showstringspaces=false, upquote=true,
+  postbreak=\mbox{\textcolor{pgMuted}{$\hookrightarrow$}\space},
+  keywordstyle=\color{impC}\bfseries, stringstyle=\color{tipC!90!black},
+  commentstyle=\color{pgMuted}\itshape
+}
+
+% ---------- TikZ styles ----------
+\tikzset{
+  % state diagram
+  st/.style={draw=pgPrimary, fill=pgLight, rounded corners=6pt, thick,
+             minimum width=2.8cm, minimum height=1cm, font=\small\bfseries, text=pgPrimary},
+  tr/.style={-{Stealth[length=2.5mm]}, thick, pgMuted},
+  trl/.style={font=\scriptsize, align=center, text=black, inner sep=2pt},
+  % sequence diagrams
+  seqactor/.style={draw=pgPrimary, fill=pgPrimary, text=white, font=\footnotesize\bfseries,
+                   rounded corners=3pt, minimum width=2.6cm, minimum height=0.8cm, align=center},
+  lifeline/.style={draw=pgMuted!55, dashed},
+  seqmsg/.style={-{Stealth[length=2.2mm]}, thick, pgPrimary},
+  seqlost/.style={thick, dashed, cautC},
+  seqlbl/.style={above, font=\scriptsize, align=center, text=black, fill=white,
+                 inner sep=1.5pt},
+  seqnote/.style={draw=warnC!60, fill=yellow!12, font=\scriptsize, align=center,
+                  rounded corners=2pt, inner sep=3pt, text width=3.3cm},
+}
+% \seqmsg{from}{to}{y}{label}  /  \seqnote{over}{y}{text}
+\newcommand{\seqmsg}[4]{\draw[seqmsg] (#1|-0,#3) -- node[seqlbl]{#4} (#2|-0,#3);}
+\newcommand{\seqnote}[3]{\node[seqnote] at (#1|-0,#2) {#3};}
+
+% ---------- Title ----------
+\newcommand{\pgtitle}[2]{%
+  \begin{tcolorbox}[enhanced, colback=pgPrimary, colframe=pgPrimary, boxrule=0pt, arc=4pt,
+                    left=14pt, right=14pt, top=14pt, bottom=14pt,
+                    borderline west={4pt}{0pt}{pgAccent}]
+    {\color{pgAccent}\small\bfseries POSTURE GUARD $\cdot$ PROJECT RULES BOOK}\par\smallskip
+    {\color{white}\huge\bfseries #1}\par\medskip
+    {\color{white!80!pgPrimary}\normalsize #2}
+  \end{tcolorbox}\vspace{4pt}}
+
+% =====================================================================
+\begin{document}
+\thispagestyle{plain}
+
+\pgtitle{MQTT Contract}{Single source of truth for every message exchanged in Posture Guard.}
+
+\begin{pgtable}{L{3.6cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Property} & \thead{Value} \\
+  \textbf{Status}         & DRAFT v0.1 -- pending team sign-off (Phase 1) \\
+  \textbf{Schema version} & \code{v = 1} \\
+  \textbf{Broker}         & Local Mosquitto on the PC, port \code{1883} \\
+  \textbf{Applies to}     & Python CV pipeline $\cdot$ ESP32 Dev Board (controller) $\cdot$ Home Assistant \\
+\end{pgtable}
+
+\begin{importantbox}
+This document is the \textbf{single source of truth} for all messages exchanged in Posture Guard. Any change to a topic, field, or value must be made \textbf{here first}, reviewed by the Python and firmware owners, and then implemented on both sides.
+\end{importantbox}
+
+{\small
+\begin{tcolorbox}[breakable, colback=pgLight, colframe=pgLight, arc=3pt, left=10pt, right=10pt, top=6pt, bottom=6pt,
+                  title={\color{pgPrimary}\bfseries Contents}, colbacktitle=pgLight, coltitle=pgPrimary]
+\pgtoc
+\end{tcolorbox}
+}
+
+\newpage
+% =====================================================================
+\section{Participants \& Responsibilities}\label{sec:participants}
+
+\begin{pgtablesm}{L{3.2cm}L{4.4cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Participant} & \thead{MQTT Client ID} & \thead{Decides / Owns} \\
+  \textbf{Python CV pipeline} (PC)      & \code{postureguard-pipeline}   & Calibration, posture classification \textbf{including debounce}, presence detection and SLEEP/WAKE \\
+  \textbf{ESP32 Dev Board} (controller) & \code{postureguard-controller} & What to draw on the display, buzzer pattern, \textbf{buzzer cooldown, mute and snooze}, ``no data'' detection \\
+  \textbf{Home Assistant}               & \emph{(HA default)}            & Logging, dashboard, sending user commands \\
+  \textbf{ESP32-CAM}                    & --                             & \textbf{Not an MQTT client.} HTTP stream only. \\
+\end{pgtablesm}
+
+\begin{warningbox}
+Every client \textbf{must use a unique Client ID}. If two clients connect with the same ID, the broker keeps disconnecting them, and this is a common cause of ``random'' reconnect loops.
+\end{warningbox}
+
+\textbf{Key principle:} Python sends \textbf{facts} (state, posture). The controller decides \textbf{how to react} (faces, beeps, cooldowns). Python therefore never sends ``beep now'' commands.
+
+% =====================================================================
+\section{Topic Overview}\label{sec:topics}
+
+\begin{pgtablesm}{C{0.6cm}Y L{2.4cm}L{2.2cm}C{0.9cm}C{1.4cm}L{1.4cm}}
+  \rowcolor{pgPrimary}
+  \thead{\#} & \thead{Topic} & \thead{Publisher} & \thead{Subscribers} & \thead{QoS} & \thead{Retained} & \thead{Format} \\
+  T1 & \code{postureguard/status}                & Pipeline                   & Controller, HA       & 1      & \yes             & JSON \\
+  T2 & \code{postureguard/posture}               & Pipeline                   & Controller, HA       & 1      & \yes             & JSON \\
+  T3 & \code{postureguard/metrics}               & Pipeline                   & HA                   & 0      & \no              & JSON \\
+  T4 & \code{postureguard/pipeline/availability} & Pipeline (+ LWT)           & Controller, HA       & 1      & \yes             & Plain text \\
+  T5 & \code{postureguard/cmd}                   & HA (or PC CLI for testing) & Pipeline, Controller & 1      & \no{} \textbf{never} & JSON \\
+  T6 & \code{postureguard/device/availability}   & Controller (+ LWT)         & HA                   & 1      & \yes             & Plain text \\
+  T7 & \code{postureguard/device/state}          & Controller                 & HA                   & 0 or 1 & \yes             & JSON \\
+\end{pgtablesm}
+
+\begin{cautionbox}
+\textbf{T5 (\code{cmd}) must never be retained.} A retained \code{RECALIBRATE} would be replayed to the pipeline on every reconnect.
+\end{cautionbox}
+
+\textbf{Topic naming rules}
+\begin{itemize}
+  \item All lowercase, \code{/}-separated, prefixed with \code{postureguard/}.
+  \item No leading \code{/}, no spaces, no wildcards in published topics.
+\end{itemize}
+
+\newpage
+% =====================================================================
+\section{General Payload Rules}\label{sec:payload}
+
+\begin{enumerate}
+  \item \textbf{Encoding:} UTF-8 JSON objects, except the availability topics (T4, T6), which use the plain strings \code{online} / \code{offline} (Home Assistant's default availability payloads).
+  \item \textbf{Size limit:} every payload a controller subscribes to (T1, T2, T4, T5) must stay \textbf{under 200 bytes}. Small MQTT buffers on the ESP32 silently drop larger messages. This is why the bulky metrics are on a separate topic (T3) that the controller does \textbf{not} subscribe to.
+  \item \textbf{Version field \code{v}:} included in every JSON payload. If \code{v} is \textbf{missing, assume \code{1}}. This keeps the original minimal payload \code{\{"status": "SLEEP"\}} valid.
+  \item \textbf{Timestamp \code{ts}:} optional Unix epoch seconds from the PC clock. It is informational for HA/logging only, and the \textbf{controller ignores it} because it has no reliable clock.
+  \item \textbf{Forward compatibility:} consumers \textbf{must ignore unknown fields}. Unknown enum values are treated as described per topic and must never crash the receiver.
+  \item \textbf{Enum values} are UPPERCASE strings.
+  \item \textbf{Idempotency:} the pipeline re-sends unchanged state as a heartbeat (\S\ref{sec:heartbeat}). Receivers must treat a repeated identical message as a \textbf{no-op}: no redraw and no new beep.
+  \item \textbf{No cross-topic ordering assumptions.} The controller re-evaluates its combined view (\S\ref{sec:controller}) whenever \emph{any} subscribed message arrives.
+\end{enumerate}
+
+\newpage
+% =====================================================================
+\section{Topic Specifications}\label{sec:specs}
+
+% ---------------------------------------------------------------------
+\subsection{T1 -- \texttt{postureguard/status}}
+
+System / presence state of the pipeline.
+
+\begin{pgtablesm}{L{1.6cm}L{1.4cm}L{2.4cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Field} & \thead{Type} & \thead{Required} & \thead{Values / Notes} \\
+  \code{v}      & int    & no (default 1) & \code{1} \\
+  \code{status} & string & \textbf{yes}   & \code{CALIBRATING} $\cdot$ \code{ACTIVE} $\cdot$ \code{SLEEP} \\
+  \code{reason} & string & no             & Only with \code{CALIBRATING}: \code{STARTUP} $\cdot$ \code{WAKE} $\cdot$ \code{MANUAL} $\cdot$ \code{RETRY} \\
+  \code{ts}     & int    & no             & Epoch seconds \\
+\end{pgtablesm}
+
+\begin{pgtablesm}{L{3cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Status} & \thead{Meaning} \\
+  \code{CALIBRATING} & 5-second baseline capture in progress (user should sit upright) \\
+  \code{ACTIVE}      & Baseline set, monitoring posture \\
+  \code{SLEEP}       & No landmarks for \textbf{60\,s}. The display should be cleared. \\
+\end{pgtablesm}
+
+Unknown \code{status} value $\rightarrow$ controller keeps its current view.
+
+\begin{lstlisting}[language=json]
+{ "v": 1, "status": "CALIBRATING", "reason": "STARTUP", "ts": 1791648000 }
+\end{lstlisting}
+\begin{lstlisting}[language=json]
+{ "v": 1, "status": "ACTIVE", "ts": 1791648006 }
+\end{lstlisting}
+\begin{lstlisting}[language=json]
+{ "status": "SLEEP" }
+\end{lstlisting}
+
+
+\newpage
+% ---------------------------------------------------------------------
+\subsection{T2 -- \texttt{postureguard/posture}}
+
+Debounced posture verdict. \textbf{BAD is only published after poor posture has been continuous for} \code{BAD\_DEBOUNCE\_S} (\S\ref{sec:timing}). Debouncing happens in Python, not on the controller.
+
+\begin{pgtablesm}{L{1.6cm}L{1.4cm}L{2.4cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Field} & \thead{Type} & \thead{Required} & \thead{Values / Notes} \\
+  \code{v}       & int      & no (default 1) & \code{1} \\
+  \code{posture} & string   & \textbf{yes}   & \code{GOOD} $\cdot$ \code{BAD} $\cdot$ \code{UNKNOWN} \\
+  \code{reasons} & string[] & no             & Only with \code{BAD}: any of \code{LEAN\_IN} $\cdot$ \code{HEAD\_DROP} $\cdot$ \code{SHOULDER\_TILT} \\
+  \code{ts}      & int      & no             & Epoch seconds \\
+\end{pgtablesm}
+
+\begin{pgtablesm}{L{3cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Posture} & \thead{When} \\
+  \code{GOOD}    & All three signals within tolerance of baseline \\
+  \code{BAD}     & One or more signals out of tolerance continuously for \code{BAD\_DEBOUNCE\_S} \\
+  \code{UNKNOWN} & During calibration, while landmarks are missing or low-visibility, or in \code{SLEEP} \\
+\end{pgtablesm}
+
+\begin{pgtablesm}{L{3cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Reason} & \thead{Signal} \\
+  \code{LEAN\_IN}       & Depth (Z) -- nose closer to the camera than baseline \\
+  \code{HEAD\_DROP}     & Y-axis -- nose-to-shoulder-midpoint distance compressed vs.\ baseline \\
+  \code{SHOULDER\_TILT} & Shoulder-line angle deviates from baseline \\
+\end{pgtablesm}
+
+Unknown \code{posture} value $\rightarrow$ treat as \code{UNKNOWN}.
+
+\begin{lstlisting}[language=json]
+{ "v": 1, "posture": "GOOD", "ts": 1791648060 }
+\end{lstlisting}
+\begin{lstlisting}[language=json]
+{
+  "v": 1,
+  "posture": "BAD",
+  "reasons": ["HEAD_DROP", "SHOULDER_TILT"],
+  "ts": 1791648120
+}
+\end{lstlisting}
+
+
+\newpage
+% ---------------------------------------------------------------------
+\subsection{T3 -- \texttt{postureguard/metrics}}
+
+Raw-ish numeric values for Home Assistant graphs and threshold tuning. Published every \code{METRICS\_INTERVAL\_S} \textbf{only while} \code{ACTIVE} with a user present. Not retained. \textbf{The controller does not subscribe.}
+
+\begin{pgtablesm}{L{3.1cm}L{1.1cm}L{1.5cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Field} & \thead{Type} & \thead{Unit} & \thead{Meaning} \\
+  \code{v}                   & int   & --       & \code{1} \\
+  \code{lean\_in}            & float & ratio    & Fractional depth change vs.\ baseline (\code{0.18} = 18\,\% closer) \\
+  \code{head\_drop}          & float & ratio    & Fractional nose-to-shoulder compression vs.\ baseline (normalised by shoulder width) \\
+  \code{shoulder\_tilt\_deg} & float & degrees  & Absolute tilt difference from baseline \\
+  \code{visibility}          & float & 0--1     & Mean visibility of nose + shoulders \\
+  \code{fps}                 & float & frames/s & Pipeline processing rate \\
+  \code{ts}                  & int   & s        & Epoch seconds \\
+\end{pgtablesm}
+
+\begin{lstlisting}[language=json]
+{
+  "v": 1,
+  "lean_in": 0.07,
+  "head_drop": 0.12,
+  "shoulder_tilt_deg": 3.4,
+  "visibility": 0.96,
+  "fps": 8.5,
+  "ts": 1791648125
+}
+\end{lstlisting}
+
+% ---------------------------------------------------------------------
+\subsection{T4 -- \texttt{postureguard/pipeline/availability}}
+
+\begin{pgtablesm}{L{1.8cm}L{3cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Payload} & \thead{Published by} & \thead{When} \\
+  \code{online}  & Pipeline         & Right after connecting (retained) \\
+  \code{offline} & Pipeline         & On clean shutdown (retained) \\
+  \code{offline} & \textbf{Broker (LWT)} & Pipeline disconnected uncleanly (crash, PC sleep, Wi-Fi loss) \\
+\end{pgtablesm}
+
+The pipeline must register this LWT (\code{offline}, QoS 1, retained) \textbf{when connecting}.
+
+
+\newpage
+
+% ---------------------------------------------------------------------
+\subsection{T5 -- \texttt{postureguard/cmd}}
+
+User commands. \textbf{Never retained.} Each consumer ignores commands it does not handle.
+
+\begin{pgtablesm}{L{2.2cm}L{4.2cm}L{1.7cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{\code{\textcolor{white}{cmd}}} & \thead{Extra fields} & \thead{Handled by} & \thead{Effect} \\
+  \code{RECALIBRATE} & -- & Pipeline & Starts calibration (\code{status: CALIBRATING, reason: MANUAL}). Accepted only in \code{ACTIVE}; otherwise ignored. \\
+  \code{SNOOZE} & \code{duration\_s} (int, optional, default \code{SNOOZE\_DEFAULT\_S}; \code{0} = cancel) & Controller & Suppresses the buzzer for the duration. Faces still update. \\
+  \code{MUTE} & \code{value} (bool, \textbf{required}) & Controller & \code{true} = buzzer off until unmuted; \code{false} = buzzer on. \\
+\end{pgtablesm}
+
+\begin{lstlisting}[language=json]
+{ "v": 1, "cmd": "RECALIBRATE" }
+\end{lstlisting}
+\begin{lstlisting}[language=json]
+{ "v": 1, "cmd": "SNOOZE", "duration_s": 1800 }
+\end{lstlisting}
+\begin{lstlisting}[language=json]
+{ "v": 1, "cmd": "MUTE", "value": true }
+\end{lstlisting}
+
+Unknown \code{cmd} or missing required field $\rightarrow$ ignore silently (optionally log on serial).
+
+% ---------------------------------------------------------------------
+\subsection{T6 -- \texttt{postureguard/device/availability}}
+
+Same pattern as T4, for the controller: \code{online} published (retained) after connect, LWT \code{offline} (retained) registered at connect.
+
+% ---------------------------------------------------------------------
+\subsection{T7 -- \texttt{postureguard/device/state}}
+
+Controller feedback so HA can show mute/snooze status. Published (retained) on every change and once after connecting. It also reflects the physical mute button, if one is fitted.
+
+\begin{pgtablesm}{L{1.8cm}L{1.4cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Field} & \thead{Type} & \thead{Meaning} \\
+  \code{v}       & int    & \code{1} \\
+  \code{muted}   & bool   & Buzzer muted \\
+  \code{snoozed} & bool   & Snooze currently active \\
+  \code{view}    & string & Current display view (\S\ref{sec:controller}): \code{OFF} $\cdot$ \code{HAPPY} $\cdot$ \code{SAD} $\cdot$ \code{NEUTRAL} $\cdot$ \code{NO\_DATA} \\
+\end{pgtablesm}
+
+\begin{lstlisting}[language=json]
+{ "v": 1, "muted": false, "snoozed": true, "view": "SAD" }
+\end{lstlisting}
+
+\begin{notebox}
+Some ESP32 MQTT libraries can only publish at QoS 0. That is acceptable for T6 and T7 because the \textbf{retained} flag is what matters. The LWT itself can still be registered with QoS 1.
+\end{notebox}
+
+\newpage
+% =====================================================================
+\section{Lifecycle \& State Machine (Pipeline)}\label{sec:lifecycle}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[circle, fill=pgPrimary, minimum size=9pt, inner sep=0pt] (start) at (-0.6,2.2) {};
+  \node[st] (cal) at (0,0)    {CALIBRATING};
+  \node[st] (act) at (7.6,0)  {ACTIVE};
+  \node[st] (slp) at (3.8,-4.4) {SLEEP};
+
+  % startup
+  \draw[tr] (start) -- node[trl, left]{startup\\(reason STARTUP)} ([xshift=-6mm]cal.north);
+  % retry self-loop
+  \draw[tr] ([yshift=2.5mm]cal.west) to[out=165, in=195, looseness=7]
+        node[trl, left]{too much movement\\(reason RETRY)} ([yshift=-2.5mm]cal.west);
+  % calibrating -> active
+  \draw[tr] (cal.east) -- node[trl, above]{baseline captured (5\,s, stable)} (act.west);
+  % active -> calibrating (manual)
+  \draw[tr] (act.north) to[out=150, in=30]
+        node[trl, above]{cmd RECALIBRATE (reason MANUAL)} ([xshift=8mm]cal.north);
+  % sleep transitions
+  \draw[tr] (act.south) -- node[trl, right]{no landmarks\\for 60\,s} (slp.east);
+  \draw[tr] ([xshift=5mm]cal.south) -- node[trl, right]{no landmarks\\for 60\,s} ([yshift=2mm]slp.west);
+  \draw[tr] ([yshift=-2mm]slp.west) -- node[trl, left]{user detected\\(reason WAKE)} ([xshift=-5mm]cal.south);
+\end{tikzpicture}
+\end{center}
+
+\begin{pgtablesm}{Y L{3.2cm}L{3.2cm}}
+  \rowcolor{pgPrimary}
+  \thead{Pipeline state} & \thead{\code{\textcolor{white}{status}} (T1)} & \thead{\code{\textcolor{white}{posture}} (T2)} \\
+  Calibrating                            & \code{CALIBRATING} & \code{UNKNOWN} \\
+  Active, user present                   & \code{ACTIVE}      & \code{GOOD} / \code{BAD} \\
+  Active, user briefly absent ($<$ 60\,s) & \code{ACTIVE}      & \code{UNKNOWN} \\
+  Sleep                                  & \code{SLEEP}       & \code{UNKNOWN} \\
+\end{pgtablesm}
+
+\begin{quotebox}
+On wake, the pipeline \textbf{always re-calibrates}, because the user may sit differently after returning.
+\end{quotebox}
+
+% =====================================================================
+\section{Heartbeat \& ``No Data'' Detection}\label{sec:heartbeat}
+
+\begin{itemize}
+  \item While running, the pipeline \textbf{re-publishes T1 and T2 every \code{HEARTBEAT\_S}}, even when nothing changed (including in \code{SLEEP}).
+  \item The controller tracks the time since the last T1/T2 message. If it exceeds \code{NO\_DATA\_TIMEOUT\_S}, \textbf{or} T4 = \code{offline}, it switches to the \code{NO\_DATA} view.
+  \item Retained T1/T2 can be stale after a pipeline crash, so they must never override \code{NO\_DATA} while T4 is \code{offline}.
+\end{itemize}
+
+\newpage
+% =====================================================================
+\section{Controller Behaviour (Display \& Buzzer)}\label{sec:controller}
+
+\subsection{View resolution (evaluated top-down, first match wins)}\label{sec:viewres}
+
+\begin{pgtablesm}{C{1.2cm}Y L{1.6cm}L{4.4cm}}
+  \rowcolor{pgPrimary}
+  \thead{Priority} & \thead{Condition} & \thead{View} & \thead{Display} \\
+  1 & T4 = \code{offline} \textbf{or} heartbeat timed out \textbf{or} no T1 received since boot & \code{NO\_DATA} & ``No data'' bitmap \emph{(optional; fallback \code{NEUTRAL})} \\
+  2 & \code{status = SLEEP}                   & \code{OFF}     & \textbf{Display cleared} (backlight off if wired) \\
+  3 & \code{status = CALIBRATING}             & \code{NEUTRAL} & Neutral/calibrating bitmap \emph{(optional; fallback: keep last face)} \\
+  4 & \code{status = ACTIVE} and \code{posture = BAD}  & \code{SAD}   & Sad pixel face \\
+  5 & \code{status = ACTIVE} and \code{posture = GOOD} & \code{HAPPY} & Happy pixel face \\
+  6 & anything else (e.g.\ \code{UNKNOWN})    & \emph{(unchanged)} & Keep current view \\
+\end{pgtablesm}
+
+All faces are \textbf{image2cpp bitmaps}. No text-based faces. Minimum set: \textbf{happy + sad}. Recommended extra: \textbf{neutral}, which also covers \code{NO\_DATA} and \code{CALIBRATING}.
+
+Redraw \textbf{only when the view changes}.
+
+\subsection{Buzzer rules}
+
+\begin{pgtablesm}{L{3.2cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Rule} & \thead{Behaviour} \\
+  Trigger                    & View changes \textbf{into} \code{SAD} $\rightarrow$ play \code{BUZZER\_PATTERN} \\
+  Reminder                   & Still \code{SAD} after \code{BUZZER\_COOLDOWN\_S} $\rightarrow$ play again (repeats at that interval) \\
+  Heartbeats                 & A repeated \code{BAD} heartbeat does \textbf{not} trigger a beep by itself \\
+  Muted / snoozed            & No sound; the face still turns sad \\
+  Leaving \code{SAD}         & Reminder timer resets \\
+  \code{OFF} / \code{NO\_DATA} & Never beep \\
+\end{pgtablesm}
+
+\newpage
+% =====================================================================
+\section{Timing Constants}\label{sec:timing}
+
+Values marked \emph{(spec)} come from the project brief. Others are \textbf{proposed defaults} to be tuned in Phase 3 and Phase 9.
+
+\begin{pgtablesm}{L{4.1cm}L{2.8cm}L{2.2cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Constant} & \thead{Default} & \thead{Owner} & \thead{Notes} \\
+  \code{CALIBRATION\_S}       & \textbf{5\,s} \emph{(spec)}  & Pipeline    & Baseline capture window \\
+  \code{SLEEP\_AFTER\_S}      & \textbf{60\,s} \emph{(spec)} & Pipeline    & No landmarks $\rightarrow$ \code{SLEEP} \\
+  \code{BAD\_DEBOUNCE\_S}     & 10\,s             & Pipeline    & Continuous bad posture before \code{BAD} is published \\
+  \code{HEARTBEAT\_S}         & 10\,s             & Pipeline    & Re-publish T1 + T2 \\
+  \code{METRICS\_INTERVAL\_S} & 5\,s              & Pipeline    & T3 rate (keeps the HA database small) \\
+  \code{NO\_DATA\_TIMEOUT\_S} & 30\,s             & Controller  & 3 missed heartbeats \\
+  \code{MQTT\_KEEPALIVE\_S}   & 15\,s             & All clients & LWT fires within $\sim$1.5 $\times$ keepalive \\
+  \code{BUZZER\_PATTERN}      & 2 $\times$ 150\,ms beeps & Controller  & Short and non-annoying \\
+  \code{BUZZER\_COOLDOWN\_S}  & 60\,s             & Controller  & Reminder interval while still \code{SAD} \\
+  \code{SNOOZE\_DEFAULT\_S}   & 1800\,s           & Controller  & Used when \code{duration\_s} is omitted \\
+\end{pgtablesm}
+
+\newpage
+% =====================================================================
+\section{Sequence Diagrams}\label{sec:sequence}
+
+% ---------------------------------------------------------------------
+\subsection{Startup and normal operation}
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/4.2/Mosquitto, C/8.4/ESP32 Controller, H/12.6/Home Assistant}{
+    \node[seqactor] (\n) at (\x,0) {\actor};
+    \draw[lifeline] (\n.south) -- (\x,-10.1);
+  }
+  \seqmsg{C}{B}{-1.3}{connect (LWT device offline)\\+ publish device online}
+  \seqmsg{C}{B}{-2.4}{subscribe status, posture,\\pipeline availability, cmd}
+  \seqmsg{P}{B}{-3.5}{connect (LWT pipeline offline)\\+ publish pipeline online}
+  \seqmsg{P}{B}{-4.5}{status CALIBRATING\\reason STARTUP}
+  \seqmsg{B}{C}{-5.3}{status CALIBRATING}
+  \seqmsg{B}{H}{-6.1}{status CALIBRATING}
+  \seqnote{C}{-6.9}{view NEUTRAL}
+  \seqmsg{P}{B}{-8.0}{status ACTIVE\\+ posture GOOD}
+  \seqmsg{B}{C}{-8.8}{ACTIVE / GOOD}
+  \seqnote{C}{-9.6}{view HAPPY}
+\end{tikzpicture}
+\end{center}
+
+% ---------------------------------------------------------------------
+\subsection{Bad posture alert}
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/5/Mosquitto, C/10/ESP32 Controller}{
+    \node[seqactor] (\n) at (\x,0) {\actor};
+    \draw[lifeline] (\n.south) -- (\x,-10.6);
+  }
+  \seqnote{P}{-1.2}{bad posture continuous\\for BAD\_DEBOUNCE\_S}
+  \seqmsg{P}{B}{-2.5}{posture BAD\\reasons HEAD\_DROP}
+  \seqmsg{B}{C}{-3.3}{posture BAD}
+  \seqnote{C}{-4.1}{view SAD + buzzer pattern}
+  \seqmsg{P}{B}{-5.1}{heartbeat posture BAD}
+  \seqmsg{B}{C}{-5.9}{posture BAD (no-op)}
+  \seqnote{C}{-7.0}{after BUZZER\_COOLDOWN\_S still SAD $\rightarrow$ reminder beep}
+  \seqmsg{P}{B}{-8.2}{posture GOOD}
+  \seqmsg{B}{C}{-9.0}{posture GOOD}
+  \seqnote{C}{-9.9}{view HAPPY,\\reminder timer reset}
+\end{tikzpicture}
+\end{center}
+
+\newpage
+% ---------------------------------------------------------------------
+\subsection{Auto-sleep and wake}
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/5/Mosquitto, C/10/ESP32 Controller}{
+    \node[seqactor] (\n) at (\x,0) {\actor};
+    \draw[lifeline] (\n.south) -- (\x,-11.0);
+  }
+  \seqnote{P}{-1.1}{no landmarks for 60\,s}
+  \seqmsg{P}{B}{-2.2}{status SLEEP\\+ posture UNKNOWN}
+  \seqmsg{B}{C}{-3.0}{status SLEEP}
+  \seqnote{C}{-3.9}{view OFF\\(display cleared)}
+  \seqnote{P}{-4.9}{user detected again}
+  \seqmsg{P}{B}{-6.0}{status CALIBRATING\\reason WAKE}
+  \seqmsg{B}{C}{-6.8}{status CALIBRATING}
+  \seqnote{C}{-7.7}{display on,\\view NEUTRAL}
+  \seqmsg{P}{B}{-8.8}{status ACTIVE\\+ posture GOOD}
+  \seqmsg{B}{C}{-9.6}{ACTIVE / GOOD}
+  \seqnote{C}{-10.4}{view HAPPY}
+\end{tikzpicture}
+\end{center}
+
+% ---------------------------------------------------------------------
+\subsection{Pipeline crash}
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/4.2/Mosquitto, C/8.4/ESP32 Controller, H/12.6/Home Assistant}{
+    \node[seqactor] (\n) at (\x,0) {\actor};
+    \draw[lifeline] (\n.south) -- (\x,-5.7);
+  }
+  \draw[seqlost] (P|-0,-1.2) -- node[seqlbl]{connection lost (crash)} (B|-0,-1.2);
+  \node[text=cautC, font=\Large\bfseries] at (B|-0,-1.2) {$\times$};
+  \seqnote{B}{-2.0}{keepalive expires}
+  \seqmsg{B}{C}{-3.1}{pipeline availability\\offline (LWT)}
+  \seqmsg{B}{H}{-4.2}{pipeline availability\\offline (LWT)}
+  \seqnote{C}{-5.1}{view NO\_DATA,\\buzzer silent}
+\end{tikzpicture}
+\end{center}
+
+
+\newpage
+% =====================================================================
+\section{Security \& Broker Access}\label{sec:security}
+
+\begin{itemize}
+  \item Anonymous access \textbf{disabled}. One username per participant.
+  \item Credentials live only in git-ignored files (\code{.env}, \code{secrets.h}, \code{secrets.yaml}).
+\end{itemize}
+
+\begin{pgtable}{L{4cm}YY}
+  \rowcolor{pgPrimary}
+  \thead{Username} & \thead{Publish} & \thead{Subscribe} \\
+  \code{pipeline}      & T1, T2, T3, T4 & T5 \\
+  \code{controller}    & T6, T7         & T1, T2, T4, T5 \\
+  \code{homeassistant} & T5             & \code{postureguard/\#} \\
+\end{pgtable}
+
+\begin{tipbox}
+Start with authentication only. Add the ACL file enforcing this table in Phase 9 (hardening) once everything works.
+\end{tipbox}
+
+% =====================================================================
+\section{Home Assistant Entity Mapping (suggested)}\label{sec:ha}
+
+\begin{pgtablesm}{L{4.6cm}L{4.2cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Entity} & \thead{Type} & \thead{Source} \\
+  Posture                             & \code{sensor}                       & T2 \code{posture} \\
+  Posture reasons                     & \code{sensor} / attribute           & T2 \code{reasons} \\
+  System status                       & \code{sensor}                       & T1 \code{status} \\
+  Lean-in / Head-drop / Shoulder tilt & \code{sensor} (numeric)             & T3 fields \\
+  Pipeline online                     & \code{binary\_sensor} (connectivity) & T4 \\
+  Controller online                   & \code{binary\_sensor} (connectivity) & T6 \\
+  Buzzer muted                        & \code{switch}                       & state from T7 \code{muted}, command $\rightarrow$ T5 \code{MUTE} \\
+  Snooze 30 min                       & \code{button}                       & T5 \code{SNOOZE} \\
+  Recalibrate                         & \code{button}                       & T5 \code{RECALIBRATE} \\
+\end{pgtablesm}
+
+Bad-posture alert counts and ``time in bad posture'' can be derived in HA from T2 transitions to \code{BAD}, so no extra topic is needed.
+
+
+\newpage
+% =====================================================================
+\section{Manual Testing with Mosquitto CLI}\label{sec:testing}
+
+Use these to test each side \textbf{without} the other side being ready. Replace the IP and credentials with your own.
+
+\begin{lstlisting}[language=bash, basicstyle=\ttfamily\footnotesize]
+# Watch everything
+mosquitto_sub -h 192.168.1.10 -u homeassistant -P <pass> -t "postureguard/#" -v
+
+# Simulate the pipeline -> test the controller
+mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/pipeline/availability -r -q 1 -m online
+mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/status  -r -q 1 -m '{"v":1,"status":"ACTIVE"}'
+mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/posture -r -q 1 -m '{"v":1,"posture":"BAD","reasons":["HEAD_DROP"]}'
+mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/status  -r -q 1 -m '{"status":"SLEEP"}'
+
+# Send a command (NEVER use -r here)
+mosquitto_pub -h 192.168.1.10 -u homeassistant -P <pass> -t postureguard/cmd -q 1 -m '{"v":1,"cmd":"MUTE","value":true}'
+
+# Clear a stale retained message
+mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/posture -r -n
+\end{lstlisting}
+
+\begin{notebox}
+\textbf{Windows quoting:} the single-quoted JSON above works in bash and PowerShell 7.3+. In Windows PowerShell 5.1 or \code{cmd.exe}, escape inner quotes instead, e.g.\
+\texttt{\color{pgPrimary!85!black}-m "\{\textbackslash"v\textbackslash":1,\textbackslash"status\textbackslash":\textbackslash"ACTIVE\textbackslash"\}"}.
+\end{notebox}
+
+\subsection*{Contract test checklist}
+
+\begin{checklist}
+  \item Controller shows correct view for every row of \S\ref{sec:viewres}.
+  \item Repeated identical \code{BAD} messages do not cause extra beeps (only cooldown reminders).
+  \item \code{\{"status":"SLEEP"\}} with \textbf{no} \code{v} field clears the display.
+  \item Payload with an extra unknown field is accepted.
+  \item Malformed JSON is ignored without a reboot.
+  \item Killing the Python process $\rightarrow$ controller shows \code{NO\_DATA} within $\sim$30\,s.
+  \item Rebooting the controller restores the correct view from retained messages.
+  \item \code{RECALIBRATE} from HA triggers \code{CALIBRATING} $\rightarrow$ \code{ACTIVE}.
+  \item \code{MUTE} / \code{SNOOZE} silence the buzzer and are reflected in T7.
+\end{checklist}
+
+\newpage
+% =====================================================================
+\section{Versioning \& Change Process}\label{sec:versioning}
+
+\begin{itemize}
+  \item \textbf{Non-breaking changes} (new optional field, new topic, new enum value that consumers can safely ignore): keep \code{v = 1} and update this document.
+  \item \textbf{Breaking changes} (renamed or removed field or topic, changed meaning): bump to \code{v = 2}. Both sides must be updated in the same release.
+  \item Every change is made via a \textbf{pull request touching this file}, approved by both the Python and firmware owners.
+\end{itemize}
+
+% =====================================================================
+\section{Sign-off}\label{sec:signoff}
+
+\begin{pgtable}{L{5.5cm}YC{2.2cm}}
+  \rowcolor{pgPrimary}
+  \thead{Role} & \thead{Name} & \thead{Approved} \\[2pt]
+  CV / Python            & & $\square$ \\[6pt]
+  ESP32 firmware         & & $\square$ \\[6pt]
+  Networking / MQTT / HA & & $\square$ \\[6pt]
+  Hardware \& docs       & & $\square$ \\[6pt]
+\end{pgtable}
+
+\section*{Changelog}
+\addcontentsline{toc}{section}{Changelog}
+
+\begin{pgtable}{L{2.2cm}L{3cm}Y}
+  \rowcolor{pgPrimary}
+  \thead{Version} & \thead{Date} & \thead{Change} \\
+  0.1 & 2026-10-10 & Initial draft \\
+\end{pgtable}
+
+\end{document}
