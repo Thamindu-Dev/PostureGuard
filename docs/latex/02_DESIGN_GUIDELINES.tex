@@ -137,13 +137,12 @@ Items tagged \contract{} affect the MQTT message format, so agree on them in Pha
 \section{Networking \& MQTT}
 
 \begin{itemize}
-  \item \textbf{DHCP reservations} for PC, ESP32-CAM and ESP32 Dev Board.
+  \item \textbf{DHCP reservations} for ESP32-CAM and ESP32 Dev Board.
   \item \textbf{QoS 1 + retained} for state messages. \contract
   \item \textbf{Publish on state change plus a slow heartbeat} (every 5--10\,s). Never publish per frame. \contract
   \item Add a \textbf{schema version} field (\code{"v": 1}). \contract
-  \item \textbf{Authenticate Mosquitto} even on the LAN.
-  \item Beware \textbf{AP/client isolation} on campus or public routers. It blocks device-to-device traffic, so bring your own router for demos.
-  \item Run Mosquitto \textbf{as a service} so it survives PC restarts.
+  \item \textbf{HiveMQ Cloud with TLS (port 8883)}: Always enforce encrypted connections with credentials. The ESP32 uses \code{WiFiClientSecure} with \code{espClient.setInsecure()}, and Python uses \code{client.tls\_set()}.
+  \item Beware \textbf{AP/client isolation} on campus or public routers. While HiveMQ Cloud routes over WAN, local client isolation can block the direct HTTP camera stream from ESP32-CAM to the PC. Bring a dedicated 2.4\,GHz router or mobile hotspot for demos.
 \end{itemize}
 
 % ---------------------------------------------------------------------
@@ -154,7 +153,7 @@ Items tagged \contract{} affect the MQTT message format, so agree on them in Pha
   \item Useful metrics: \textbf{minutes in bad posture per hour}, alerts per day, seated time per session.
   \item Add a \textbf{``Recalibrate'' button} that publishes an MQTT command. \contract
   \item Add an \textbf{alert snooze} (e.g.\ during meetings). \contract
-  \item \textbf{Decide the HA host early.} It must reach the PC's broker.
+  \item \textbf{Decide the HA host early.} It must be able to connect out to HiveMQ Cloud on TLS port 8883.
 \end{itemize}
 
 \newpage
@@ -176,7 +175,7 @@ Items tagged \contract{} affect the MQTT message format, so agree on them in Pha
 
 \begin{itemize}
   \item \textbf{Finish the MQTT contract first (Phase 1)} so Python and firmware work can proceed independently.
-  \item \textbf{Mock for parallel work:} firmware tests with \code{mosquitto\_pub}; the CV developer tests with a laptop webcam and a dummy subscriber.
+  \item \textbf{Mock for parallel work:} firmware tests with the HiveMQ Web Client or \code{pc/tests/postureguard-server.py}; the CV developer tests with a laptop webcam and a dummy subscriber.
   \item \textbf{Never commit credentials.} Use \code{*.example} templates and check \code{git log} before the first push.
   \item \textbf{Short branches + PRs}, with at least one reviewer.
   \item \textbf{Record a backup demo video early} and rehearse the demo at least twice.
