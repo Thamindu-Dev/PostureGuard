@@ -38,12 +38,13 @@ Practical recommendations for every part of the system. All of them work within 
 
 ## 4. Networking & MQTT
 
-- **DHCP reservations** for ESP32-CAM and ESP32 Dev Board.
+- **DHCP reservations** for PC, ESP32-CAM and ESP32 Dev Board.
 - **QoS 1 + retained** for state messages. **[Contract]**
 - **Publish on state change plus a slow heartbeat** (every 5–10 s). Never publish per frame. **[Contract]**
 - Add a **schema version** field (`"v": 1`). **[Contract]**
-- **HiveMQ Cloud with TLS (port 8883)**: Always enforce encrypted connections with credentials. The ESP32 uses `WiFiClientSecure` with `espClient.setInsecure()`, and Python uses `client.tls_set()`.
-- Beware **AP/client isolation** on campus or public routers. While HiveMQ Cloud routes over WAN, local client isolation can block the direct HTTP camera stream from ESP32-CAM to the PC. Bring a dedicated 2.4 GHz router or mobile hotspot for demos.
+- **Authenticate Mosquitto** even on the LAN.
+- Beware **AP/client isolation** on campus or public routers. It blocks device-to-device traffic, so bring your own router for demos.
+- Run Mosquitto **as a service** so it survives PC restarts.
 
 ## 5. Home Assistant
 
@@ -51,7 +52,7 @@ Practical recommendations for every part of the system. All of them work within 
 - Useful metrics: **minutes in bad posture per hour**, alerts per day, seated time per session.
 - Add a **"Recalibrate" button** that publishes an MQTT command. **[Contract]**
 - Add an **alert snooze** (e.g. during meetings). **[Contract]**
-- **Decide the HA host early.** It must be able to connect out to HiveMQ Cloud on TLS port 8883.
+- **Decide the HA host early.** It must reach the PC's broker.
 
 ## 6. Hardware
 
@@ -66,7 +67,7 @@ Practical recommendations for every part of the system. All of them work within 
 ## 7. Team & Process
 
 - **Finish the MQTT contract first (Phase 1)** so Python and firmware work can proceed independently.
-- **Mock for parallel work:** firmware tests with the HiveMQ Web Client or `pc/tests/postureguard-server.py`; the CV developer tests with a laptop webcam and a dummy subscriber.
+- **Mock for parallel work:** firmware tests with `mosquitto_pub`; the CV developer tests with a laptop webcam and a dummy subscriber.
 - **Never commit credentials.** Use `*.example` templates and check `git log` before the first push.
 - **Short branches + PRs**, with at least one reviewer.
 - **Record a backup demo video early** and rehearse the demo at least twice.

@@ -1,8 +1,8 @@
 # 🪑 Posture Guard
 
-**A non-wearable, computer-vision-based posture monitoring system built on ESP32, MediaPipe and HiveMQ Cloud MQTT broker.**
+**A non-wearable, computer-vision-based posture monitoring system built on ESP32, MediaPipe and a local MQTT broker.**
 
-Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on a local PC with MediaPipe Pose, and – when poor posture persists – instantly nudges you with a **sad-face display and a buzzer** on a separate ESP32 board. Video streaming runs over local Wi-Fi, and messaging communicates securely over **HiveMQ Cloud**.
+Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on a local PC with MediaPipe Pose, and – when poor posture persists – instantly nudges you with a **sad-face display and a buzzer** on a separate ESP32 board. Everything runs on your **local Wi-Fi network**; no cloud and no internet connection are required for core functionality.
 
 > 🎓 University group project – IoT & Computer Vision.
 
@@ -38,7 +38,7 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 - **Real-time hardware feedback** – pixel/emoji happy/sad face on a 1.3" 128×64 White I2C OLED display + active buzzer.
 - **Presence detection & auto-sleep** – no landmarks for 60 s → display cleared; wakes automatically when you return.
 - **Home Assistant dashboard** – logs posture state and device status via MQTT.
-- **Cloud messaging via HiveMQ Cloud** – encrypted telemetry over TLS (port 8883) enables distributed team testing.
+- **100 % local** – PC, ESP32-CAM and ESP32 Dev Board communicate over a single Wi-Fi router.
 
 ---
 
@@ -52,23 +52,23 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 
 1. The **ESP32-CAM** captures frames and serves them as an HTTP MJPEG stream (it does _nothing else_).
 2. The **Python pipeline** on the PC reads the stream, runs MediaPipe Pose, and computes posture metrics.
-3. The pipeline publishes the resulting **state** to the **HiveMQ Cloud** broker over TLS.
-4. The **ESP32 Dev Board** subscribes over TLS and drives the **display** and **buzzer**.
+3. The pipeline publishes the resulting **state** to the **Mosquitto** broker (also on the PC).
+4. The **ESP32 Dev Board** subscribes and drives the **display** and **buzzer**.
 5. **Home Assistant** subscribes to the same topics to log history and show live status.
 
 ---
 
 ## 🔧 Hardware
 
-| Component                                               | Role                                                                                                             |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **ESP32-CAM (OV3660, 3 MP)**                            | Captures and streams video over HTTP – nothing else                                                              |
-| **ESP32-CAM Adapter Board (MB Shield)**                 | Easy USB flashing and stable power for the ESP32-CAM                                                             |
-| **ESP32 Development Board (WROOM-32)**                  | MQTT receiver and hardware controller                                                                            |
+| Component                               | Role                                                 |
+| --------------------------------------- | ---------------------------------------------------- |
+| **ESP32-CAM (OV3660, 3 MP)**            | Captures and streams video over HTTP – nothing else  |
+| **ESP32-CAM Adapter Board (MB Shield)** | Easy USB flashing and stable power for the ESP32-CAM |
+| **ESP32 Development Board (WROOM-32)**  | MQTT receiver and hardware controller                |
 | **1.3" OLED Display Module (128×64, White, I2C / IIC)** | Shows pixel/emoji happy & sad faces (128×64 bitmap C-arrays from [image2cpp](https://javl.github.io/image2cpp/)) |
-| **Active buzzer**                                       | Audible alert                                                                                                    |
-| **5 V / 2 A external power supply**                     | Stable power for the ESP32 boards                                                                                |
-| **Heatsink (for ESP32-CAM)**                            | Heat dissipation during continuous streaming                                                                     |
+| **Active buzzer**                       | Audible alert                                        |
+| **5 V / 2 A external power supply**     | Stable power for the ESP32 boards                    |
+| **Heatsink (for ESP32-CAM)**            | Heat dissipation during continuous streaming         |
 
 > ⚡ **Power note:** Streaming video draws bursts of current. Use a quality **5 V 2 A** supply (not a weak USB port) and fit a **heatsink** on the ESP32-CAM to avoid brown-outs, resets and thermal throttling.
 
@@ -88,7 +88,7 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 | ------------------- | -------------------------------------------------------------------- |
 | Video capture       | ESP32-CAM firmware (Arduino/C++, HTTP MJPEG server)                  |
 | Computer vision     | Python 3.10–3.12, OpenCV, MediaPipe Pose, NumPy                      |
-| Messaging           | HiveMQ Cloud (MQTT broker over TLS, port 8883), paho-mqtt            |
+| Messaging           | Eclipse Mosquitto (local MQTT broker), paho-mqtt                     |
 | Hardware controller | Arduino/C++ on ESP32 Dev Board (MQTT client, display driver, buzzer) |
 | Dashboard           | Home Assistant (MQTT integration)                                    |
 
@@ -182,7 +182,7 @@ PostureGuard/
 │       ├── secrets.h.example
 │       └── assets/             # image2cpp-generated face bitmaps
 ├── homeassistant/              # Sanitised HA configuration (no secrets)
-├── mosquitto/                  # (Optional) Local broker backup config (mosquitto.conf)
+├── mosquitto/                  # Broker config (mosquitto.conf)
 └── tests/                      # Offline tests for posture logic
 ```
 
@@ -209,16 +209,16 @@ cd PostureGuard
 
 ### 2. Network preparation
 
-1. Connect the PC, ESP32-CAM, and ESP32 Dev Board to your Wi-Fi network (**2.4 GHz**).
-2. Ensure devices have internet access to reach HiveMQ Cloud.
-3. Note the **ESP32-CAM's IP** – this is used for the camera video stream URL (`http://<CAM_IP>:81/stream`).
+1. Connect the PC, ESP32-CAM and ESP32 Dev Board to the **same router**.
+2. In the router's admin page, create **DHCP reservations** (fixed IPs) for the PC, ESP32-CAM and ESP32 Dev Board so addresses never change.
+3. Note the **PC's IP** – this is the MQTT broker address used by every device.
 
-### 3. Set up HiveMQ Cloud Broker
+### 3. Install & configure Mosquitto (on the PC)
 
-1. Sign up for a free tier cluster at [HiveMQ Cloud](https://www.hivemq.com/mqtt-cloud-broker/).
-2. In the HiveMQ Cloud console, navigate to **Access Management** and create client credentials (username and password) for the components (e.g., `pipeline`, `esp32_controller`, `homeassistant`).
-3. Note your **Cluster URL** (e.g. `YOUR_CLUSTER_ID.s1.eu.hivemq.cloud`) and TLS port (`8883`).
-4. Verify the cluster using the built-in **HiveMQ Web Client** to confirm you can publish and subscribe to test topics.
+1. Install Mosquitto from [mosquitto.org/download](https://mosquitto.org/download/).
+2. Edit `mosquitto.conf` so the broker **listens on the LAN** on port `1883`. Mosquitto 2.x only accepts local connections unless a listener is configured. Enable password authentication or – for an isolated lab network – explicitly allow anonymous clients.
+3. **Allow TCP port 1883** through the PC firewall (private network profile).
+4. Start the broker and verify it with `mosquitto_sub` / `mosquitto_pub` from the PC and from another device.
 
 ### 4. Flash the ESP32-CAM (stream firmware)
 
@@ -231,10 +231,10 @@ cd PostureGuard
 ### 5. Flash the ESP32 Dev Board (controller firmware)
 
 1. Wire the **1.3" I2C OLED display** and **active buzzer** per [`docs/wiring.md`](docs/wiring.md).
-2. Copy `firmware/esp32_controller/secrets.h.example` → `secrets.h` and fill in Wi-Fi credentials, your **HiveMQ Cloud Cluster URL**, port `8883`, and HiveMQ credentials.
+2. Copy `firmware/esp32_controller/secrets.h.example` → `secrets.h` and fill in Wi-Fi credentials and the **broker IP**.
 3. Generate happy/sad face bitmaps with **image2cpp** (sized 128×64 for the OLED), and place the output C-arrays in `assets/`.
-4. Install the required Arduino libraries (PubSubClient, ArduinoJson, and OLED driver e.g. U8g2), select **ESP32 Dev Module**, then upload.
-5. Verify by publishing test messages via the HiveMQ Web Client or `pc/tests/postureguard-server.py` and watching the display and buzzer react.
+4. Install the required Arduino libraries (MQTT client + OLED driver e.g. U8g2 or Adafruit_SH1106G/SSD1306), select **ESP32 Dev Module**, then upload.
+5. Verify by publishing test messages with `mosquitto_pub` and watching the display and buzzer react.
 
 ### 6. Set up the Python CV pipeline
 
@@ -251,12 +251,12 @@ pip install -r requirements.txt
 cp .env.example .env      # Windows: copy .env.example .env
 ```
 
-Edit `.env` with the **ESP32-CAM stream URL** and **HiveMQ Cloud cluster URL / credentials**.
+Edit `.env` with the **ESP32-CAM stream URL** and **MQTT broker address/credentials**.
 
 ### 7. Set up Home Assistant
 
-1. Install Home Assistant on your host machine.
-2. Add the **MQTT integration** configured with your HiveMQ Cloud cluster URL, port `8883`, TLS enabled, and your MQTT credentials.
+1. Install Home Assistant on a host that can reach the PC's broker.
+2. Add the **MQTT integration** pointing to the PC's Mosquitto broker.
 3. Add the MQTT entities (posture state, status, availability) from `homeassistant/` and build a dashboard card.
 4. Keep credentials in `secrets.yaml` (git-ignored).
 
@@ -265,7 +265,7 @@ Edit `.env` with the **ESP32-CAM stream URL** and **HiveMQ Cloud cluster URL / c
 ## ▶️ Usage
 
 1. Power on the router, then the **ESP32-CAM** and **ESP32 Dev Board** (5 V 2 A supply).
-2. Confirm your **HiveMQ Cloud** cluster is online and reachable.
+2. Start the **Mosquitto** broker on the PC.
 3. Launch the **Python pipeline** from the `pc/` directory.
 4. **Sit upright** in front of the camera and hold still for the **5-second calibration**.
 5. Work normally. Slouch, lean in or tilt for too long and the display turns **sad** and the buzzer sounds.
@@ -276,19 +276,15 @@ Edit `.env` with the **ESP32-CAM stream URL** and **HiveMQ Cloud cluster URL / c
 
 ## 🛠 Troubleshooting
 
-| Symptom                               | Likely cause / fix                                                                              |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| ESP32-CAM keeps rebooting / brown-out | Insufficient power – use the 5 V 2 A supply and a good cable                                    |
-| ESP32-CAM stream lags or drops        | Overheating (add heatsink), weak Wi-Fi signal, or resolution too high                           |
-| Devices can't reach the broker        | Incorrect cluster URL, bad credentials, outbound port 8883 blocked, or no internet connectivity |
-| Device can't connect to Wi-Fi         | Router must broadcast **2.4 GHz**                                                               |
+| Symptom                               | Likely cause / fix                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| ESP32-CAM keeps rebooting / brown-out | Insufficient power – use the 5 V 2 A supply and a good cable                   |
+| ESP32-CAM stream lags or drops        | Overheating (add heatsink), weak Wi-Fi signal, or resolution too high          |
+| Devices can't reach the broker        | Firewall blocking port 1883, or Mosquitto not listening on the LAN             |
+| Device can't connect to Wi-Fi         | Router must broadcast **2.4 GHz**                                              |
 | Display shows garbage / blank         | Wrong OLED driver (SH1106 vs SSD1306), wrong I2C address (0x3C), or incorrect pins (GPIO 21/22) |
-| Frequent false "BAD" posture          | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time                  |
-| MediaPipe fails to install            | Use a supported Python version (3.10–3.12) in a fresh virtual environment                       |
-| Device can't connect to Wi-Fi         | Router must broadcast **2.4 GHz**                                                               |
-| Display shows garbage / blank         | Wrong OLED driver (SH1106 vs SSD1306), wrong I2C address (0x3C), or incorrect pins (GPIO 21/22) |
-| Frequent false "BAD" posture          | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time                  |
-| MediaPipe fails to install            | Use a supported Python version (3.10–3.12) in a fresh virtual environment                       |
+| Frequent false "BAD" posture          | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time |
+| MediaPipe fails to install            | Use a supported Python version (3.10–3.12) in a fresh virtual environment      |
 
 ---
 
