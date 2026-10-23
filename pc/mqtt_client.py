@@ -15,11 +15,11 @@ class PostureGuardMQTT:
         load_dotenv()
 
         # Defined and initialised global variables from .env file
-        self.broker = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
-        self.port = int(os.getenv("MQTT_PORT", 8883))
+        self.broker = os.getenv("MQTT_BROKER", "127.0.0.1")
+        self.port = int(os.getenv("MQTT_PORT", 1883))
         self.client_id = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
-        self.username = os.getenv("MQTT_USERNAME", "username")
-        self.password = os.getenv("MQTT_PASSWORD", "password")
+        self.username = os.getenv("MQTT_USERNAME", "pipeline")
+        self.password = os.getenv("MQTT_PASSWORD", "pipeline")
 
 
         # MQTT Topics
@@ -35,7 +35,6 @@ class PostureGuardMQTT:
         # Creating MQTT client
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, self.client_id)
         self.client.username_pw_set(self.username, self.password)
-        self.client.tls_set()  # Required for HiveMQ Cloud TLS (port 8883)
 
         # LWT (Last Will and Testament) to notify when the client goes offline
         self.client.will_set(self.t4_availability, "offline", qos=1, retain=True)
@@ -107,7 +106,7 @@ class PostureGuardMQTT:
         logger.info(f"Published posture: {payload}")
 
 
-    # T3: publish_metrics function.
+    # T3: publish_metrics function. (NO RETAIN)
     """T3: Publish metrics information (NO RETAIN)"""
 
     def publish_metrics(self, lean_in: float, head_drop: float, shoulder_tilt_deg: float, visibility: float, fps: float):
