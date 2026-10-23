@@ -21,18 +21,17 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Phase 1 – Network & MQTT Foundation
 
-- [ ] Set up the Wi-Fi router (2.4 GHz); create **DHCP reservations** for PC, ESP32-CAM, ESP32 Dev Board.
-- [ ] Install Mosquitto on the PC; configure LAN listener (port 1883) and authentication policy.
-- [ ] Open firewall port 1883 (private profile).
-- [ ] Test broker from a second device with `mosquitto_pub` / `mosquitto_sub`.
-- [ ] **Review & sign off the MQTT contract** in [`mqtt_contract.md`](mqtt_contract.md) (draft v0.1 exists), confirming:
+- [x] Set up Wi-Fi router (2.4 GHz) and ESP32-CAM DHCP reservation.
+- [x] Set up HiveMQ Cloud cluster (TLS port 8883) and generate team access credentials.
+- [x] Test HiveMQ Cloud connection with HiveMQ Web Client or MQTT CLI.
+- [x] **Review & sign off the MQTT contract** in [`docs/pdf/04_mqtt_contract.pdf`](pdf/04_mqtt_contract.pdf), confirming:
   - Topic names, payload JSON schema, QoS, retained flags.
   - States: `ACTIVE`, `CALIBRATING`, `SLEEP`, posture `GOOD`/`BAD`.
   - Heartbeat interval, "no data" timeout, schema version field (`"v"`).
   - Command topic (`RECALIBRATE`, `SNOOZE`, `MUTE`).
   - Last-Will (LWT) for the ESP32 controller availability.
 
-**Exit:** Messages flow between two LAN devices through the PC broker; contract signed off by all members.
+**Exit:** Messages flow securely through HiveMQ Cloud; contract signed off by all members.
 
 ---
 
@@ -51,7 +50,7 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Phase 3 – CV Pipeline Prototyping (PC) 🔀
 
-*Develop first with the laptop webcam, then switch to the ESP32-CAM stream.*
+_Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
 - [ ] Create Python venv, `requirements.txt` (OpenCV, MediaPipe, NumPy, paho-mqtt).
 - [ ] Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
@@ -99,7 +98,7 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 - [ ] Subscribe to the contract topics; parse JSON payloads safely.
 - [ ] Map: `GOOD` → happy face; `BAD` → sad face + buzzer; `SLEEP` → clear display; wake on next valid message.
 - [ ] Publish availability (online + LWT offline).
-- [ ] Test with `mosquitto_pub` before connecting the Python pipeline.
+- [ ] Test with HiveMQ Web Client or test script before connecting the Python pipeline.
 
 **Exit:** Controller reacts correctly to every contract message, and recovers from Wi-Fi/broker outages.
 
@@ -110,7 +109,7 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 - [ ] Add paho-mqtt publisher to the pipeline; **publish on state change** (plus a slow heartbeat), not every frame.
 - [ ] Load broker/stream settings from `.env` (not hard-coded).
 - [ ] Handle broker disconnects with automatic reconnection.
-- [ ] End-to-end test: ESP32-CAM → Python → Mosquitto → ESP32 display/buzzer.
+- [ ] End-to-end test: ESP32-CAM → Python → HiveMQ Cloud → ESP32 display/buzzer.
 - [ ] Measure end-to-end latency (slouch → feedback); target a few seconds including debounce.
 
 **Exit:** Full loop works live with both ESP32 boards.
@@ -119,7 +118,7 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Phase 8 – Home Assistant Dashboard
 
-- [ ] Install Home Assistant (decide host: must reach the PC's broker).
+- [ ] Install Home Assistant (configured to connect to HiveMQ Cloud over TLS 8883).
 - [ ] Add MQTT integration; create entities for posture state, system status, controller availability.
 - [ ] Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
 - [ ] Export sanitised config to `homeassistant/` (no secrets/databases).
@@ -155,12 +154,12 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Key Risks & Mitigations
 
-| Risk | Mitigation |
-|---|---|
-| Frontal 2D camera gives noisy depth/slouch signals | Per-user calibration, smoothing, 3-signal fusion, debounce |
-| ESP32-CAM overheating / brown-out | Heatsink + dedicated 5V 2A supply + quality cable |
-| Router/IP changes break links | DHCP reservations; configurable addresses via `.env` / `secrets.h` |
-| Broker unreachable from ESP32s | Firewall rule for 1883; Mosquitto LAN listener; test early (Phase 1) |
-| Display driver mismatch | Confirm exact OLED controller (SH1106 vs SSD1306) and I2C address (0x3C) in U8g2 / Adafruit library |
-| False alarms annoy users | Tunable thresholds and debounce; buzzer cooldown |
-| Secrets leaked to GitHub | `.gitignore` + `*.example` templates + review before first push |
+| Risk                                               | Mitigation                                                                                          |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Frontal 2D camera gives noisy depth/slouch signals | Per-user calibration, smoothing, 3-signal fusion, debounce                                          |
+| ESP32-CAM overheating / brown-out                  | Heatsink + dedicated 5V 2A supply + quality cable                                                   |
+| Router/IP changes break links                      | DHCP reservations; configurable addresses via `.env` / `secrets.h`                                  |
+| Broker unreachable from ESP32s                     | Verify HiveMQ cluster URL, port 8883, TLS, and credentials; test early (Phase 1)                   |
+| Display driver mismatch                            | Confirm exact OLED controller (SH1106 vs SSD1306) and I2C address (0x3C) in U8g2 / Adafruit library |
+| False alarms annoy users                           | Tunable thresholds and debounce; buzzer cooldown                                                    |
+| Secrets leaked to GitHub                           | `.gitignore` + `*.example` templates + review before first push                                     |

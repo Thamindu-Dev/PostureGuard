@@ -19,7 +19,7 @@
    - **Python Pipeline (PC)**: Video analysis, landmark extraction, metric computation, baseline calibration, and state decision making. Publishes state facts to MQTT.
    - **ESP32 Controller**: Subscribes to MQTT facts and translates them into physical outputs (display faces and buzzer tones). Does not calculate posture metrics.
    - **Home Assistant**: Passive observer and dashboard consumer. Logs metrics and issues user commands.
-2. **Local-First Execution**: The entire system operates strictly over the local 2.4 GHz Wi-Fi router. No external cloud dependencies or internet access are permitted for core monitoring and alerting.
+2. **HiveMQ Cloud Messaging**: The system routes all MQTT telemetry and commands through HiveMQ Cloud over secure TLS (port 8883), enabling seamless distributed team testing and integration without LAN router/firewall constraints. The high-bandwidth camera video stream remains directly over local Wi-Fi (2.4 GHz).
 3. **Decoupled by Contract**: Software components interact exclusively through MQTT messages conforming to [`docs/mqtt_contract.md`](mqtt_contract.md). Teams must develop against mocks until integration phases.
 
 ---
@@ -156,8 +156,8 @@
 ## 6. Testing, Verification & Quality Assurance
 
 ### 6.1 Parallel Development Mocking
-- **Firmware Development Without Python**: Test ESP32 display faces and buzzer logic by injecting commands using `mosquitto_pub` from the PC terminal.
-- **Python Development Without ESP32**: Validate pose extraction using recorded MP4 test clips or the laptop webcam, outputting metrics to the terminal and MQTT with a dummy subscriber (`mosquitto_sub`).
+- **Firmware Development Without Python**: Test ESP32 display faces and buzzer logic by injecting commands using the HiveMQ Web Client or `pc/tests/postureguard-server.py`.
+- **Python Development Without ESP32**: Validate pose extraction using recorded MP4 test clips or the laptop webcam, outputting metrics to the terminal and MQTT with a dummy subscriber (HiveMQ Web Client or Python test script).
 
 ### 6.2 Test Datasets & Scenario Testing
 - **Test Session Recordings**: Record 5 reference test videos covering:
@@ -216,5 +216,5 @@
 |---|---|---|
 | **CV & Python Engineer** | `pc/` pipeline, MediaPipe tuning, calibration logic | Stream threading, PEP 8, metric normalisation |
 | **Firmware Engineer** | `firmware/` code for ESP32-CAM and ESP32 Controller | Non-blocking `millis()`, `PROGMEM`, buzzer safety |
-| **Network & HA Specialist** | Mosquitto broker setup, Home Assistant dashboard, router QoS | Firewall rules, DHCP reservations, HA sanitization |
+| **Network & HA Specialist** | HiveMQ Cloud broker setup, Home Assistant dashboard, router QoS | TLS 8883 security, DHCP reservations, HA sanitization |
 | **Hardware & QA Lead** | Circuit assembly, heatsinks, power supply, test recordings | 5 V 2 A PSU, decoupling capacitor, soak testing |
