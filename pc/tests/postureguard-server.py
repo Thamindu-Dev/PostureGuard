@@ -1,13 +1,23 @@
-import paho.mqtt.client as mqtt
+import os
 import json
 import time
+from pathlib import Path
+from dotenv import load_dotenv
+import paho.mqtt.client as mqtt
 
-# MQTT Configuration
-BROKER = "127.0.0.1" # MQTT broker address (localhost)
-PORT = 1883 # MQTT broker port
-CLIENT_ID = "postureguard-pipeline" # MQTT client ID
-USERNAME = "pipeline" # MQTT username (we don't use auth in this project demo)
-PASSWORD = "pipeline" # MQTT password (we don't use auth in this project demo)
+# Load .env configuration from pc/.env or environment
+env_path = Path(__file__).resolve().parent.parent / ".env"
+if env_path.exists():
+    load_dotenv(dotenv_path=env_path)
+else:
+    load_dotenv()
+
+# MQTT Configuration (HiveMQ Cloud TLS)
+BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
+PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
+CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
+USERNAME = os.getenv("MQTT_USERNAME", "username")
+PASSWORD = os.getenv("MQTT_PASSWORD", "password")
 
 # MQTT Topics
 TOPIC_STATUS = "postureguard/alerts" # publish alerts
@@ -44,8 +54,9 @@ def on_message(client, userdata, msg):
               print(f"Error processing command: {e}")
 
 
-client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, CLIENT_ID) # In paho-mqtt library V 2.0+, we must specify the callback API version when creating the client. 
+client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, CLIENT_ID)
 client.username_pw_set(USERNAME, PASSWORD)
+client.tls_set() # Required for HiveMQ Cloud TLS (port 8883)
 
 # LWT (Last Will and Testament) to notify when the client goes offline
 client.will_set(TOPIC_AVAILABILITY, "offline", qos=1, retain=True)

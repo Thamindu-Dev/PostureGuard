@@ -168,7 +168,7 @@
   \thead{Property} & \thead{Value} \\
   \textbf{Status}         & DRAFT v0.1 -- pending team sign-off (Phase 1) \\
   \textbf{Schema version} & \code{v = 1} \\
-  \textbf{Broker}         & Local Mosquitto on the PC, port \code{1883} \\
+  \textbf{Broker}         & HiveMQ Cloud Broker, TLS port \code{8883} \\
   \textbf{Applies to}     & Python CV pipeline $\cdot$ ESP32 Dev Board (controller) $\cdot$ Home Assistant \\
 \end{pgtable}
 
@@ -539,7 +539,7 @@ Values marked \emph{(spec)} come from the project brief. Others are \textbf{prop
 
 \begin{center}
 \begin{tikzpicture}
-  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/4.2/Mosquitto, C/8.4/ESP32 Controller, H/12.6/Home Assistant}{
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/4.2/HiveMQ Cloud, C/8.4/ESP32 Controller, H/12.6/Home Assistant}{
     \node[seqactor] (\n) at (\x,0) {\actor};
     \draw[lifeline] (\n.south) -- (\x,-10.1);
   }
@@ -561,7 +561,7 @@ Values marked \emph{(spec)} come from the project brief. Others are \textbf{prop
 
 \begin{center}
 \begin{tikzpicture}
-  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/5/Mosquitto, C/10/ESP32 Controller}{
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/5/HiveMQ Cloud, C/10/ESP32 Controller}{
     \node[seqactor] (\n) at (\x,0) {\actor};
     \draw[lifeline] (\n.south) -- (\x,-10.6);
   }
@@ -584,7 +584,7 @@ Values marked \emph{(spec)} come from the project brief. Others are \textbf{prop
 
 \begin{center}
 \begin{tikzpicture}
-  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/5/Mosquitto, C/10/ESP32 Controller}{
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/5/HiveMQ Cloud, C/10/ESP32 Controller}{
     \node[seqactor] (\n) at (\x,0) {\actor};
     \draw[lifeline] (\n.south) -- (\x,-11.0);
   }
@@ -607,7 +607,7 @@ Values marked \emph{(spec)} come from the project brief. Others are \textbf{prop
 
 \begin{center}
 \begin{tikzpicture}
-  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/4.2/Mosquitto, C/8.4/ESP32 Controller, H/12.6/Home Assistant}{
+  \foreach \n/\x/\actor in {P/0/Python Pipeline, B/4.2/HiveMQ Cloud, C/8.4/ESP32 Controller, H/12.6/Home Assistant}{
     \node[seqactor] (\n) at (\x,0) {\actor};
     \draw[lifeline] (\n.south) -- (\x,-5.7);
   }
@@ -664,25 +664,25 @@ Bad-posture alert counts and ``time in bad posture'' can be derived in HA from T
 
 \newpage
 % =====================================================================
-\section{Manual Testing with Mosquitto CLI}\label{sec:testing}
+\section{Manual Testing with HiveMQ Web Client or CLI}\label{sec:testing}
 
-Use these to test each side \textbf{without} the other side being ready. Replace the IP and credentials with your own.
+Use these to test each side \textbf{without} the other side being ready. You can test directly using the \textbf{HiveMQ Cloud Web Client} in your HiveMQ Cloud console, or using CLI tools configured for TLS on port 8883. Replace the cluster host, port, and credentials with your own.
 
 \begin{lstlisting}[language=bash, basicstyle=\ttfamily\footnotesize]
-# Watch everything
-mosquitto_sub -h 192.168.1.10 -u homeassistant -P <pass> -t "postureguard/#" -v
+# Watch everything (using mosquitto_sub with TLS on port 8883)
+mosquitto_sub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u <user> -P <pass> -t "postureguard/#" -v
 
 # Simulate the pipeline -> test the controller
-mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/pipeline/availability -r -q 1 -m online
-mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/status  -r -q 1 -m '{"v":1,"status":"ACTIVE"}'
-mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/posture -r -q 1 -m '{"v":1,"posture":"BAD","reasons":["HEAD_DROP"]}'
-mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/status  -r -q 1 -m '{"status":"SLEEP"}'
+mosquitto_pub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u pipeline -P <pass> -t postureguard/pipeline/availability -r -q 1 -m online
+mosquitto_pub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u pipeline -P <pass> -t postureguard/status  -r -q 1 -m '{"v":1,"status":"ACTIVE"}'
+mosquitto_pub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u pipeline -P <pass> -t postureguard/posture -r -q 1 -m '{"v":1,"posture":"BAD","reasons":["HEAD_DROP"]}'
+mosquitto_pub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u pipeline -P <pass> -t postureguard/status  -r -q 1 -m '{"status":"SLEEP"}'
 
 # Send a command (NEVER use -r here)
-mosquitto_pub -h 192.168.1.10 -u homeassistant -P <pass> -t postureguard/cmd -q 1 -m '{"v":1,"cmd":"MUTE","value":true}'
+mosquitto_pub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u homeassistant -P <pass> -t postureguard/cmd -q 1 -m '{"v":1,"cmd":"MUTE","value":true}'
 
 # Clear a stale retained message
-mosquitto_pub -h 192.168.1.10 -u pipeline -P <pass> -t postureguard/posture -r -n
+mosquitto_pub -h <CLUSTER_ID>.s1.eu.hivemq.cloud -p 8883 --capath /etc/ssl/certs/ -u pipeline -P <pass> -t postureguard/posture -r -n
 \end{lstlisting}
 
 \begin{notebox}
