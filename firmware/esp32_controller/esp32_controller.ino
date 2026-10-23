@@ -1,10 +1,11 @@
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include "secrets.h"
 
-// Objects for connect to WiFi and MQTT
-WiFiClient espClient;
+// Objects for connect to WiFi and HiveMQ Cloud
+WiFiClientSecure espClient;
 PubSubClient mqttClient(espClient);
 
 //For non-blocking reconnect
@@ -25,7 +26,7 @@ void setup_wifi() {
 // Callback Function to get data from MQTT
 void callback(char* topic, byte* payload, unsigned int length) {
   Serial.print("Message arrived on topic: ");
-  Serial.println(topic)
+  Serial.println(topic);
 
   // Ready JSON message to prase using static allocation to avoid memory issues and stop code if any
   StaticJsonDocument<256> doc;
@@ -59,6 +60,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
 
 void setup() {
   Serial.begin(115200);
+  espClient.setInsecure(); // Required for HiveMQ Cloud TLS (port 8883)
   setup_wifi();
   mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
   mqttClient.setCallback(callback);

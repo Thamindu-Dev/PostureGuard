@@ -153,7 +153,7 @@ This document establishes the \textbf{mandatory technical and process rules} for
     \item \textbf{ESP32 Controller}: Subscribes to MQTT facts and translates them into physical outputs (display faces and buzzer tones). Does not calculate posture metrics.
     \item \textbf{Home Assistant}: Passive observer and dashboard consumer. Logs metrics and issues user commands.
   \end{itemize}
-  \item \textbf{Local-First Execution}: The entire system operates strictly over the local 2.4\,GHz Wi-Fi router. No external cloud dependencies or internet access are permitted for core monitoring and alerting.
+  \item \textbf{HiveMQ Cloud Messaging}: The system routes all MQTT telemetry and commands through HiveMQ Cloud over secure TLS (port 8883), enabling seamless distributed team testing and integration without LAN router/firewall constraints. The high-bandwidth camera video stream remains directly over local Wi-Fi (2.4\,GHz).
   \item \textbf{Decoupled by Contract}: Software components interact exclusively through MQTT messages conforming to \href{mqtt_contract.pdf}{\code{docs/mqtt\_contract.md}}. Teams develop against mocks until integration phases.
 \end{enumerate}
 
@@ -339,8 +339,8 @@ const unsigned char epd_bitmap_happy[] PROGMEM = { 0x00, 0x1f, ... };
 
 \subsection{Parallel Development Mocking}
 \begin{itemize}
-  \item \textbf{Firmware Development Without Python}: Test ESP32 display faces and buzzer logic by injecting commands using \code{mosquitto\_pub} from the PC terminal.
-  \item \textbf{Python Development Without ESP32}: Validate pose extraction using recorded MP4 test clips or the laptop webcam, outputting metrics to the terminal and MQTT with a dummy subscriber (\code{mosquitto\_sub}).
+  \item \textbf{Firmware Development Without Python}: Test ESP32 display faces and buzzer logic by injecting commands using the HiveMQ Web Client or \code{pc/tests/postureguard-server.py}.
+  \item \textbf{Python Development Without ESP32}: Validate pose extraction using recorded MP4 test clips or the laptop webcam, outputting metrics to the terminal and MQTT with a dummy subscriber (HiveMQ Web Client or Python test script).
 \end{itemize}
 
 \subsection{Test Datasets \& Scenario Testing}
@@ -409,7 +409,7 @@ const unsigned char epd_bitmap_happy[] PROGMEM = { 0x00, 0x1f, ... };
   \thead{Role} & \thead{Primary Deliverables} & \thead{Rule Enforcement} \\
   \textbf{CV \& Python Engineer} & \code{pc/} pipeline, MediaPipe tuning, calibration logic & Stream threading, PEP 8, metric normalisation \\
   \textbf{Firmware Engineer}     & \code{firmware/} code for ESP32-CAM and ESP32 Controller & Non-blocking \code{millis()}, \code{PROGMEM}, buzzer safety \\
-  \textbf{Network \& HA Lead}    & Mosquitto broker setup, Home Assistant dashboard, router QoS & Firewall rules, DHCP reservations, HA sanitization \\
+  \textbf{Network \& HA Lead}    & HiveMQ Cloud broker setup, Home Assistant dashboard, router QoS & TLS 8883 security, DHCP reservations, HA sanitization \\
   \textbf{Hardware \& QA Lead}   & Circuit assembly, heatsinks, power supply, test recordings & 5\,V 2\,A PSU, decoupling capacitor, soak testing \\
 \end{pgtable}
 
