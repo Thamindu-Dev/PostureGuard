@@ -8,12 +8,12 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 ## Phase 0 – Planning & Repository Setup
 
-- [ ] Assign roles: CV/Python · ESP32 firmware · Networking/MQTT/HA · Hardware & docs.
-- [ ] Add `README.md`, `.gitignore`, `docs/ROADMAP.md` to the repo.
-- [ ] Agree on branching (`main` stable, `dev`, feature branches) and PR review rules.
-- [ ] Create the folder structure (`pc/`, `firmware/`, `homeassistant/`, `mosquitto/`, `docs/`, `tests/`).
-- [ ] Create GitHub Issues/Project board from this roadmap.
-- [ ] Verify all hardware has arrived (ESP32-CAM, MB Shield, ESP32 Dev Board, display, buzzer, 5V 2A PSU, heatsink, jumper wires).
+- [x] Assign roles: CV/Python · ESP32 firmware · Networking/MQTT/HA · Hardware & docs.
+- [x] Add `README.md`, `.gitignore`, `docs/ROADMAP.md` to the repo.
+- [x] Agree on branching (`main` stable, `dev`, feature branches) and PR review rules.
+- [x] Create the folder structure (`pc/`, `firmware/`, `homeassistant/`, `mosquitto/`, `docs/`, `tests/`).
+- [x] Create GitHub Issues/Project board from this roadmap.
+- [x] Verify all hardware has arrived (ESP32-CAM, MB Shield, ESP32 Dev Board, display, buzzer, 5V 2A PSU, heatsink, jumper wires).
 
 **Exit:** Everyone can clone, branch and push; roles assigned.
 
@@ -82,11 +82,11 @@ _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
 ## Phase 5 – ESP32 Controller Hardware 🔀
 
-- [ ] Wire 1.3" I2C OLED display and active buzzer per [`wiring.md`](wiring.md).
-- [ ] Confirm OLED controller/address (SH1106 vs SSD1306, 0x3C) and test drawing 128×64 bitmaps.
-- [ ] Design happy/sad pixel/emoji faces; export via **image2cpp** as 128×64 C-arrays for the OLED.
-- [ ] Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
-- [ ] Display states needed: happy, sad, (optional) calibrating indicator, **cleared/off** for SLEEP.
+- [x] Wire 1.3" I2C OLED display and active buzzer per [`wiring.md`](wiring.md).
+- [x] Confirm OLED controller/address (SH1106 vs SSD1306, 0x3C) and test drawing 128×64 bitmaps.
+- [x] Design happy/sad pixel/emoji faces; export via **image2cpp** as 128×64 C-arrays for the OLED.
+- [x] Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
+- [x] Display states needed: happy, sad, (optional) calibrating indicator, **cleared/off** for SLEEP.
 
 **Exit:** Each face and the buzzer can be triggered manually from the board.
 
@@ -94,11 +94,11 @@ _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
 ## Phase 6 – ESP32 MQTT Integration
 
-- [ ] Connect the controller to Wi-Fi and the broker; implement auto-reconnect.
-- [ ] Subscribe to the contract topics; parse JSON payloads safely.
-- [ ] Map: `GOOD` → happy face; `BAD` → sad face + buzzer; `SLEEP` → clear display; wake on next valid message.
-- [ ] Publish availability (online + LWT offline).
-- [ ] Test with HiveMQ Web Client or test script before connecting the Python pipeline.
+- [x] Connect the controller to Wi-Fi and the broker; implement auto-reconnect.
+- [x] Subscribe to the contract topics; parse JSON payloads safely.
+- [x] Map: `GOOD` → happy face; `BAD` → sad face + buzzer; `SLEEP` → clear display; wake on next valid message.
+- [x] Publish availability (online + LWT offline).
+- [x] Test with HiveMQ Web Client or test script before connecting the Python pipeline.
 
 **Exit:** Controller reacts correctly to every contract message, and recovers from Wi-Fi/broker outages.
 
@@ -159,7 +159,7 @@ _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 | Frontal 2D camera gives noisy depth/slouch signals | Per-user calibration, smoothing, 3-signal fusion, debounce                                          |
 | ESP32-CAM overheating / brown-out                  | Heatsink + dedicated 5V 2A supply + quality cable                                                   |
 | Router/IP changes break links                      | DHCP reservations; configurable addresses via `.env` / `secrets.h`                                  |
-| Broker unreachable from ESP32s                     | Verify HiveMQ cluster URL, port 8883, TLS, and credentials; test early (Phase 1)                   |
+| Broker unreachable from ESP32s                     | Verify HiveMQ cluster URL, port 8883, TLS, and credentials; test early (Phase 1)                    |
 | Display driver mismatch                            | Confirm exact OLED controller (SH1106 vs SSD1306) and I2C address (0x3C) in U8g2 / Adafruit library |
 | False alarms annoy users                           | Tunable thresholds and debounce; buzzer cooldown                                                    |
 | Secrets leaked to GitHub                           | `.gitignore` + `*.example` templates + review before first push                                     |
