@@ -13,11 +13,19 @@ else:
     load_dotenv()
 
 # MQTT Configuration (HiveMQ Cloud TLS)
-BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
-PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
-CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
-USERNAME = os.getenv("MQTT_USERNAME", "username")
-PASSWORD = os.getenv("MQTT_PASSWORD", "password")
+# BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
+# PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
+# CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
+# USERNAME = os.getenv("MQTT_USERNAME", "username")
+# PASSWORD = os.getenv("MQTT_PASSWORD", "password") 
+
+# MQTT Configuration for Wokwi Testing
+BROKER = "broker.hivemq.com"
+PORT = 1883
+CLIENT_ID = "postureguard-pipeline-tester"
+USERNAME = ""
+PASSWORD = ""
+
 
 # MQTT Topics
 TOPIC_STATUS = "postureguard/alerts" # publish alerts
@@ -56,7 +64,7 @@ def on_message(client, userdata, msg):
 
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, CLIENT_ID)
 client.username_pw_set(USERNAME, PASSWORD)
-client.tls_set() # Required for HiveMQ Cloud TLS (port 8883)
+# client.tls_set() # Required for HiveMQ Cloud TLS (port 8883)
 
 # LWT (Last Will and Testament) to notify when the client goes offline
 client.will_set(TOPIC_AVAILABILITY, "offline", qos=1, retain=True)
