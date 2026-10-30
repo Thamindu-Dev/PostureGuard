@@ -209,6 +209,7 @@ $RECYCLE.BIN/
 tmp/
 temp/
 scratch/
+pc/cv_backup/
 
 # Image2cpp working files
 assets/raw/
@@ -227,3 +228,4 @@ docs/latex/*.fls
 docs/latex/*.fdb_latexmk
 docs/latex/*.synctex.gz
 
+pc/Exit

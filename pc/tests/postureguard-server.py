@@ -13,18 +13,18 @@ else:
     load_dotenv()
 
 # MQTT Configuration (HiveMQ Cloud TLS)
-# BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
-# PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
-# CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
-# USERNAME = os.getenv("MQTT_USERNAME", "username")
-# PASSWORD = os.getenv("MQTT_PASSWORD", "password") 
+BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
+PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
+CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
+USERNAME = os.getenv("MQTT_USERNAME", "username")
+PASSWORD = os.getenv("MQTT_PASSWORD", "password") 
 
 # MQTT Configuration for Wokwi Testing
-BROKER = "broker.hivemq.com"
-PORT = 1883
-CLIENT_ID = "postureguard-pipeline-tester"
-USERNAME = ""
-PASSWORD = ""
+# BROKER = "broker.hivemq.com"
+# PORT = 1883
+# CLIENT_ID = "postureguard-pipeline-tester"
+# USERNAME = ""
+# PASSWORD = ""
 
 
 # MQTT Topics
@@ -82,7 +82,7 @@ try:
         client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
 
         # Send Bad posture status to test in MQTT broker
-        posture_payload = json.dumps({"V": 1, "posture": "BAD", "reason": "HEAD_DROP", "ts": int(time.time())})
+        posture_payload = json.dumps({"V": 1, "posture": "BAD", "reason": "HEAD_DEOP", "ts": int(time.time())})
         client.publish(TOPIC_POSTURE, posture_payload, qos=1, retain=True)
 
         print("Heartbeat published...")

@@ -23,7 +23,7 @@ U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE);
 WiFiClientSecure secureClient;
 PubSubClient mqtt(secureClient);
 
-enum State { CAL, GOOD, BAD, OFFLINE };
+enum State { CAL, GOOD, BAD, OFFLINE, SLEEP };
 State current = CAL;
 State lastDrawn = (State)-1;
 
@@ -35,6 +35,13 @@ bool isMuted = false;
 
 void drawScreen(State s) {
   u8g2.clearBuffer();
+
+  // Sleep mode
+  if (s == SLEEP) {
+    u8g2.sendBuffer();
+    return;
+  }
+
   u8g2.setFont(u8g2_font_6x10_tf);
 
   if (s == BAD) {
@@ -108,6 +115,7 @@ void callback(char* topic, byte* payload, unsigned int len) {
   if (strcmp(buf, "BAD") == 0) next = BAD;
   else if (strcmp(buf, "GOOD") == 0) next = GOOD;
   else if (strcmp(buf, "CALIBRATING") == 0) next = CAL;
+  else if (strcmp(buf, "SLEEP") == 0) next = SLEEP;
 
   if (next != current) {
     current = next;
