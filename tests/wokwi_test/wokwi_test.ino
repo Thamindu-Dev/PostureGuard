@@ -9,6 +9,10 @@
 #define I2C_SDA  21
 #define I2C_SCL  22
 
+// Physical Buttons
+#define BTN_MUTE 32
+#define BTN_PWR  33
+
 #define TOPIC_POSTURE      "postureguard/posture"
 #define TOPIC_STATUS       "postureguard/status"
 #define TOPIC_PIPE_AVAIL   "postureguard/pipeline/availability"
@@ -25,17 +29,29 @@ const int   MQTT_PORT   = 1883;
 WiFiClient espClient;
 PubSubClient mqtt(espClient);
 
-enum State { CAL, GOOD, BAD, OFFLINE };
-State current = CAL;
+enum State { CAL, GOOD, BAD, OFFLINE, SLEEP };
+State current = CAL; 
 State lastDrawn = (State)-1;
 
 unsigned long lastReconnect = 0;
 unsigned long buzzerOffAt = 0;
 unsigned long snoozeUntil = 0;
 bool isMuted = false;
+bool isStandby = false;
+
+// Button debounce tracking
+unsigned long lastMutePress = 0;
+unsigned long lastPwrPress = 0;
+int lastMuteBtnState = HIGH;
+int lastPwrBtnState = HIGH;
 
 void drawScreen(State s) {
   u8g2.clearBuffer();
+
+  if (s == SLEEP || isStandby) {
+    u8g2.sendBuffer();
+    return;
+  }
 
   if (s == BAD) {
     u8g2.drawBitmap(0, 0, 16, 64, bmp_sad);
@@ -130,6 +146,9 @@ void setup() {
   pinMode(BUZZER, OUTPUT);
   digitalWrite(BUZZER, LOW);
 
+  pinMode(BTN_MUTE, INPUT_PULLUP);
+  pinMode(BTN_PWR, INPUT_PULLUP);
+
   Wire.begin(I2C_SDA, I2C_SCL);
   u8g2.begin();
   drawScreen(CAL);
@@ -152,6 +171,39 @@ void setup() {
 }
 
 void loop() {
+  unsigned long now = millis();
+
+  // Physical Button Polling
+  int muteRead = digitalRead(BTN_MUTE);
+  if (muteRead == LOW && lastMuteBtnState == HIGH && (now - lastMutePress > 200)) {
+    lastMutePress = now;
+    isMuted = !isMuted;
+    if (isMuted) {
+      digitalWrite(BUZZER, LOW);
+      buzzerOffAt = 0;
+    }
+    lastDrawn = (State)-1;
+    Serial.printf("[BUTTON] Mute toggled: %s\n", isMuted ? "MUTED" : "UNMUTED");
+  }
+  lastMuteBtnState = muteRead;
+
+  int pwrRead = digitalRead(BTN_PWR);
+  if (pwrRead == LOW && lastPwrBtnState == HIGH && (now - lastPwrPress > 200)) {
+    lastPwrPress = now;
+    isStandby = !isStandby;
+    if (isStandby) {
+      digitalWrite(BUZZER, LOW);
+      buzzerOffAt = 0;
+      u8g2.clearBuffer();
+      u8g2.sendBuffer();
+      lastDrawn = SLEEP;
+    } else {
+      lastDrawn = (State)-1;
+    }
+    Serial.printf("[BUTTON] Power/Standby toggled: %s\n", isStandby ? "STANDBY" : "ACTIVE");
+  }
+  lastPwrBtnState = pwrRead;
+
   if (WiFi.status() != WL_CONNECTED) {
     if (millis() - lastReconnect > 5000) {
       lastReconnect = millis();
@@ -216,7 +268,7 @@ void loop() {
     }
   }
 
-  if (current != lastDrawn) {
+  if (!isStandby && current != lastDrawn) {
     drawScreen(current);
     lastDrawn = current;
   }

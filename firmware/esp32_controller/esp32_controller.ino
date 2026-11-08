@@ -11,6 +11,10 @@
 #define I2C_SDA 21
 #define I2C_SCL 22
 
+// Physical Buttons
+#define BTN_MUTE 32
+#define BTN_PWR  33
+
 // MQTT Topics
 #define TOPIC_POSTURE      "postureguard/posture"
 #define TOPIC_STATUS       "postureguard/status"
@@ -32,12 +36,19 @@ unsigned long lastReconnect = 0;
 unsigned long buzzerOffAt = 0;
 unsigned long snoozeUntil = 0;
 bool isMuted = false;
+bool isStandby = false;
+
+// Button state tracking
+unsigned long lastMutePress = 0;
+unsigned long lastPwrPress = 0;
+int lastMuteBtnState = HIGH;
+int lastPwrBtnState = HIGH;
 
 void drawScreen(State s) {
   u8g2.clearBuffer();
 
-  // Sleep mode
-  if (s == SLEEP) {
+  // Sleep or Standby mode
+  if (s == SLEEP || isStandby) {
     u8g2.sendBuffer();
     return;
   }
@@ -120,8 +131,8 @@ void callback(char* topic, byte* payload, unsigned int len) {
   if (next != current) {
     current = next;
 
-    // Trigger buzzer only if not muted and not snoozed
-    if (current == BAD && !isMuted && millis() >= snoozeUntil) {
+    // Trigger buzzer only if not muted, not in standby, and not snoozed
+    if (current == BAD && !isMuted && !isStandby && millis() >= snoozeUntil) {
       digitalWrite(BUZZER, HIGH);
       buzzerOffAt = millis() + 200;
     } else {
@@ -135,6 +146,10 @@ void setup() {
   Serial.begin(115200);
   pinMode(BUZZER, OUTPUT);
   digitalWrite(BUZZER, LOW);
+
+  // Setup Physical Push Buttons (Active LOW with internal pullups)
+  pinMode(BTN_MUTE, INPUT_PULLUP);
+  pinMode(BTN_PWR, INPUT_PULLUP);
 
   Wire.begin(I2C_SDA, I2C_SCL);
   u8g2.begin();
@@ -155,6 +170,47 @@ void setup() {
 }
 
 void loop() {
+  unsigned long now = millis();
+
+  // --- Physical Button Polling ---
+  // 1. Physical MUTE / Unmute Toggle Button (GPIO 32)
+  int muteRead = digitalRead(BTN_MUTE);
+  if (muteRead == LOW && lastMuteBtnState == HIGH && (now - lastMutePress > 200)) {
+    lastMutePress = now;
+    isMuted = !isMuted;
+    if (isMuted) {
+      digitalWrite(BUZZER, LOW);
+      buzzerOffAt = 0;
+    }
+    lastDrawn = (State)-1; // Force screen redraw to update status tag
+    if (mqtt.connected()) {
+      mqtt.publish(TOPIC_CMD, isMuted ? "{\"cmd\":\"MUTE\",\"value\":true}" : "{\"cmd\":\"MUTE\",\"value\":false}");
+    }
+    Serial.printf("[BUTTON] Mute toggled: %s\n", isMuted ? "MUTED" : "UNMUTED");
+  }
+  lastMuteBtnState = muteRead;
+
+  // 2. Physical POWER / Standby Toggle Button (GPIO 33)
+  int pwrRead = digitalRead(BTN_PWR);
+  if (pwrRead == LOW && lastPwrBtnState == HIGH && (now - lastPwrPress > 200)) {
+    lastPwrPress = now;
+    isStandby = !isStandby;
+    if (isStandby) {
+      digitalWrite(BUZZER, LOW);
+      buzzerOffAt = 0;
+      u8g2.clearBuffer();
+      u8g2.sendBuffer(); // Blank screen immediately
+      lastDrawn = SLEEP;
+    } else {
+      lastDrawn = (State)-1; // Force screen redraw on wake
+    }
+    if (mqtt.connected()) {
+      mqtt.publish(TOPIC_CMD, isStandby ? "{\"cmd\":\"STANDBY\",\"value\":true}" : "{\"cmd\":\"STANDBY\",\"value\":false}");
+    }
+    Serial.printf("[BUTTON] Power/Standby toggled: %s\n", isStandby ? "STANDBY" : "ACTIVE");
+  }
+  lastPwrBtnState = pwrRead;
+
   // Wi-Fi Auto-Reconnect Guard
   if (WiFi.status() != WL_CONNECTED) {
     if (millis() - lastReconnect > 5000) {
@@ -182,7 +238,7 @@ void loop() {
     mqtt.loop();
   }
 
-  if (current != lastDrawn) {
+  if (!isStandby && current != lastDrawn) {
     drawScreen(current);
     lastDrawn = current;
   }
