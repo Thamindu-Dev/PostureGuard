@@ -19,6 +19,20 @@
       "left": 14.1,
       "rotate": 90,
       "attrs": { "volume": "0.3" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_mute",
+      "top": 90,
+      "left": -240,
+      "attrs": { "color": "blue", "label": "MUTE" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_pwr",
+      "top": 160,
+      "left": -240,
+      "attrs": { "color": "red", "label": "PWR" }
     }
   ],
   "connections": [
@@ -32,7 +46,11 @@
     [ "esp:GND.2", "buzzer:1", "black", [ "h-76.8", "v158.6" ] ],
     [ "oled:SCL", "esp:D22", "green", [ "h-259.2", "v-125.1" ] ],
     [ "oled:SDA", "esp:D21", "green", [ "h-230.4", "v-86.47", "h-19.2" ] ],
-    [ "buzzer:2", "esp:D26", "green", [ "h-163.2", "v-173.2" ] ]
+    [ "buzzer:2", "esp:D26", "green", [ "h-163.2", "v-173.2" ] ],
+    [ "esp:D32", "btn_mute:2.l", "blue", [ "v0" ] ],
+    [ "esp:GND.1", "btn_mute:1.l", "black", [ "v0" ] ],
+    [ "esp:D33", "btn_pwr:2.l", "red", [ "v0" ] ],
+    [ "esp:GND.1", "btn_pwr:1.l", "black", [ "v0" ] ]
   ],
   "dependencies": {}
 }

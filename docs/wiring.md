@@ -83,6 +83,15 @@ The system uses a **1.3 inch 128×64 White OLED Display Module** communicating o
 
 > ⚠️ **Note**: If using a buzzer that draws $> 15\text{ mA}$, drive it using an NPN transistor (e.g., 2N2222) with a 1 kΩ base resistor to protect the ESP32 GPIO pin.
 
+#### D. Physical Push Buttons (Mute & Power/Standby)
+
+Tactile momentary push buttons connected directly between ESP32 GPIOs and Ground (GND). The firmware enables the ESP32 internal pull-up resistors (`INPUT_PULLUP`), eliminating the need for external pull-up resistors.
+
+| Button Function | ESP32 WROOM-32 Pin | Return Pin | Wire Color | Debounce & Operational Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| **MUTE / SNOOZE** | **GPIO 32** | **GND** | 🔵 Light Blue | Active LOW. Toggles acoustic alert mute state. Immediately cuts buzzer on press. |
+| **POWER / STANDBY** | **GPIO 33** | **GND** | ⚪ White | Active LOW. Toggles OLED display on/off and silences alerts to prevent burn-in & save energy. |
+
 ---
 
 ## 4. Wire Color Reference Summary
@@ -92,10 +101,12 @@ The system uses a **1.3 inch 128×64 White OLED Display Module** communicating o
 | 🟩 **Dark Green**   | 5 V Power (+)     | Power Supply    | ESP32-CAM (5V)              |
 | 🟥 **Crimson**      | Power Ground (-)  | Power Supply    | ESP32-CAM (GND)             |
 | 🟨 **Yellow**       | 3.3 V Logic Power | ESP32 (3V3)     | 1.3" OLED (VCC)             |
-| 🟦 **Dark Blue**    | Common Ground     | ESP32 (GND)     | 1.3" OLED (GND), Buzzer (-) |
+| 🟦 **Dark Blue**    | Common Ground     | ESP32 (GND)     | 1.3" OLED (GND), Buzzer (-), Buttons (GND) |
 | 🟪 **Magenta**      | I2C Clock (SCL)   | ESP32 (GPIO 22) | 1.3" OLED (SCL)             |
 | 🔷 **Cyan / Blue**  | I2C Data (SDA)    | ESP32 (GPIO 21) | 1.3" OLED (SDA)             |
 | 🟧 **Light Orange** | Buzzer Signal     | ESP32 (GPIO 26) | Buzzer (+)                  |
+| 🔵 **Light Blue**   | Mute Button       | ESP32 (GPIO 32) | Tactile Button 1 (MUTE)     |
+| ⚪ **White**        | Power Button      | ESP32 (GPIO 33) | Tactile Button 2 (POWER)    |
 
 ---
 
