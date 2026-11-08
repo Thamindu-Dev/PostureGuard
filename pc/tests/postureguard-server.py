@@ -1,4 +1,4 @@
-import os
+ import os
 import json
 import time
 from pathlib import Path
@@ -13,22 +13,22 @@ else:
     load_dotenv()
 
 # MQTT Configuration (HiveMQ Cloud TLS)
-BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
-PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
-CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
-USERNAME = os.getenv("MQTT_USERNAME", "username")
-PASSWORD = os.getenv("MQTT_PASSWORD", "password") 
+# BROKER = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")
+# PORT = int(os.getenv("MQTT_PORT", 8883)) # HiveMQ Cloud TLS port
+# CLIENT_ID = os.getenv("MQTT_CLIENT_ID", "postureguard-pipeline")
+# USERNAME = os.getenv("MQTT_USERNAME", "username")
+# PASSWORD = os.getenv("MQTT_PASSWORD", "password") 
 
 # MQTT Configuration for Wokwi Testing
-# BROKER = "broker.hivemq.com"
-# PORT = 1883
-# CLIENT_ID = "postureguard-pipeline-tester"
-# USERNAME = ""
-# PASSWORD = ""
+BROKER = "broker.hivemq.com"
+PORT = 1883
+CLIENT_ID = "postureguard-pipeline-tester"
+USERNAME = ""
+PASSWORD = ""
 
 
 # MQTT Topics
-TOPIC_STATUS = "postureguard/alerts" # publish alerts
+TOPIC_STATUS = "postureguard/status" # publish alerts
 TOPIC_POSTURE = "postureguard/posture" # publish posture data
 TOPIC_AVAILABILITY = "postureguard/pipeline/availability" # publish availability status
 TOPIC_CMD = "postureguard/cmd" # subscribe to commands
@@ -45,18 +45,62 @@ def on_connect(client, userdata, flags, rc):
 
 
 # Funtion to get Commands via TOPIC_CMD
-def on_message(client, userdata, msg):
+ def on_message(client, userdata, msg):
 
-    # T5 Topic: postureguard/cmd
     if msg.topic == TOPIC_CMD:
         try:
-           payload = json.loads(msg.payload.decode())
-           if payload.get("cmd") == "RECALIBRATE":
-               print("Command received: RECALIBRATE. Starting recalibration process...")
+            payload = json.loads(msg.payload.decode())
 
-                # We add calibration logic here. For now, we just print a message.
+            if payload.get("cmd") == "RECALIBRATE":
 
-               print("Recalibration process completed.")
+                print("[CMD] Received RECALIBRATE -> Publishing CALIBRATING status")
+
+                # 1. Publish CALIBRATING
+                cal_payload = json.dumps({
+                    "v": 1,
+                    "status": "CALIBRATING",
+                    "reason": "MANUAL",
+                    "ts": int(time.time())
+                })
+
+                client.publish(
+                    TOPIC_STATUS,
+                    cal_payload,
+                    qos=1,
+                    retain=True
+                )
+
+                # 2. Wait 5 seconds
+                time.sleep(5)
+
+                # 3. Return to ACTIVE status
+                client.publish(
+                    TOPIC_STATUS,
+                    json.dumps({
+                        "v": 1,
+                        "status": "ACTIVE",
+                        "ts": int(time.time())
+                    }),
+                    qos=1,
+                    retain=True
+                )
+
+                # 4. Publish GOOD posture
+                client.publish(
+                    TOPIC_POSTURE,
+                    json.dumps({
+                        "v": 1,
+                        "posture": "GOOD",
+                        "ts": int(time.time())
+                    }),
+                    qos=1,
+                    retain=True
+                )
+
+                print("[CMD] Calibration completed -> Published ACTIVE & GOOD")
+
+        except Exception as e:
+            print(f"Error processing command: {e}")
     
         except Exception as e:
               print(f"Error processing command: {e}")
@@ -77,20 +121,155 @@ client.loop_start()
 try:
     while True:
 
-        # Send active status to test active status in MQTT broker
-        status_payload = json.dumps({"V": 1, "status": "ACTIVE", "ts": int(time.time())})
-        client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
+         
+try:
+    while True:
 
-        # Send Bad posture status to test in MQTT broker
-        posture_payload = json.dumps({"V": 1, "posture": "BAD", "reason": "HEAD_DEOP", "ts": int(time.time())})
-        client.publish(TOPIC_POSTURE, posture_payload, qos=1, retain=True)
+        print("\n========== POSTUREGUARD TEST MENU ==========")
+        print("1. Send GOOD Posture")
+        print("2. Send BAD Posture (Head drop)")
+        print("3. Send BAD Posture (Lean in)")
+        print("4. Send CALIBRATING")
+        print("5. Send SLEEP")
+        print("6. Send MUTE Command")
+        print("q. Disconnect & Exit")
+        print("============================================")
 
-        print("Heartbeat published...")
-        time.sleep(10) # HEARTBEAT_S (S = SLEEP)
+        choice = input("Enter your choice: ").strip().lower()
+
+        # Option 1: GOOD Posture
+        if choice == "1":
+
+            status_payload = json.dumps({
+                "v": 1,
+                "status": "ACTIVE",
+                "ts": int(time.time())
+            })
+
+            posture_payload = json.dumps({
+                "v": 1,
+                "posture": "GOOD",
+                "ts": int(time.time())
+            })
+
+            client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
+            client.publish(TOPIC_POSTURE, posture_payload, qos=1, retain=True)
+
+            print("GOOD posture published!")
+
+        # Option 2: BAD Posture - Head Drop
+        elif choice == "2":
+
+            status_payload = json.dumps({
+                "v": 1,
+                "status": "ACTIVE",
+                "ts": int(time.time())
+            })
+
+            posture_payload = json.dumps({
+                "v": 1,
+                "posture": "BAD",
+                "reasons": ["HEAD_DROP"],
+                "ts": int(time.time())
+            })
+
+            client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
+            client.publish(TOPIC_POSTURE, posture_payload, qos=1, retain=True)
+
+            print("BAD posture (HEAD_DROP) published!")
+
+        # Option 3: BAD Posture - Lean In
+        elif choice == "3":
+
+            status_payload = json.dumps({
+                "v": 1,
+                "status": "ACTIVE",
+                "ts": int(time.time())
+            })
+
+            posture_payload = json.dumps({
+                "v": 1,
+                "posture": "BAD",
+                "reasons": ["LEAN_IN"],
+                "ts": int(time.time())
+            })
+
+            client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
+            client.publish(TOPIC_POSTURE, posture_payload, qos=1, retain=True)
+
+            print("BAD posture (LEAN_IN) published!")
+
+        # Option 4: CALIBRATING
+        elif choice == "4":
+
+            status_payload = json.dumps({
+                "v": 1,
+                "status": "CALIBRATING",
+                "ts": int(time.time())
+            })
+
+            client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
+
+            print("CALIBRATING status published!")
+
+        # Option 5: SLEEP
+        elif choice == "5":
+
+            status_payload = json.dumps({
+                "v": 1,
+                "status": "SLEEP",
+                "ts": int(time.time())
+            })
+
+            client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
+
+            print("SLEEP status published!")
+
+        # Option 6: MUTE Command
+        elif choice == "6":
+
+            command_payload = json.dumps({
+                "cmd": "MUTE",
+                "value": True
+            })
+
+            client.publish(TOPIC_CMD, command_payload, qos=1)
+
+            print("MUTE command published!")
+
+        # Exit
+        elif choice == "q":
+
+            print("Disconnecting...")
+
+            client.publish(
+                TOPIC_AVAILABILITY,
+                "offline",
+                qos=1,
+                retain=True
+            )
+
+            client.disconnect()
+            client.loop_stop()
+
+            print("Disconnected successfully!")
+            break
+
+        else:
+            print("Invalid choice! Please try again.")
 
 except KeyboardInterrupt:
-    print("Disconnecting...")
-    client.publish(TOPIC_AVAILABILITY, "offline", qos=1, retain=True)
+
+    print("\nDisconnecting...")
+
+    client.publish(
+        TOPIC_AVAILABILITY,
+        "offline",
+        qos=1,
+        retain=True
+    )
+
     client.disconnect()
     client.loop_stop()
-    print("Disconnected.")
+
+    print("Disconnected successfully!")
