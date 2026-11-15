@@ -1,0 +1,229 @@
+title: PostureGuard
+views:
+  - title: PostureGuard
+    path: postureguard
+    icon: mdi:human-chair
+    badges:
+      - entity: binary_sensor.postureguard_pipeline_online
+        name: Vision Pipeline
+      - entity: binary_sensor.postureguard_controller_online
+        name: ESP32 Controller
+      - entity: sensor.postureguard_fps
+        name: Pipeline FPS
+    cards:
+      # =====================================================================
+      # COLUMN 1: Mascot Hero, Real-Time Status & Controls
+      # (Desktop/Tablet: Left Column | Mobile: Top Section)
+      # =====================================================================
+      - type: vertical-stack
+        cards:
+          # --- Card 1: Emotional Robot Companion (Compact Responsive Hero) ---
+          - type: markdown
+            title: Posture Mascot
+            content: >-
+              {% set pipe = states('binary_sensor.postureguard_pipeline_online') %}
+              {% set status = states('sensor.postureguard_status') %}
+              {% set posture = states('sensor.postureguard_posture') %}
+              {% set reason = states('sensor.postureguard_reason') %}
+              {% if pipe != 'on' or status in ['unavailable', 'unknown'] %}
+              <div style="display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 12px;">
+              <img src="/local/robot_sleep.svg" style="height: 105px; width: 105px; object-fit: contain; filter: grayscale(90%); opacity: 0.55; flex-shrink: 0;" />
+              <div>
+              <div style="font-size: 1.2em; font-weight: bold; color: #94a3b8; margin-bottom: 4px;">🤖 RoboGuard Offline</div>
+              <div style="font-size: 0.85em; color: #64748b; line-height: 1.4;">Pipeline disconnected<br>Start <code>python pc/main.py</code></div>
+              </div>
+              </div>
+              {% elif status == 'SLEEP' %}
+              <div style="display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 12px;">
+              <img src="/local/robot_sleep.svg" style="height: 105px; width: 105px; object-fit: contain; flex-shrink: 0;" />
+              <div>
+              <div style="font-size: 1.2em; font-weight: bold; color: #818cf8; margin-bottom: 4px;">😴 RoboGuard is Resting</div>
+              <div style="font-size: 0.85em; color: #94a3b8; line-height: 1.4;">User away from desk<br>Power saving mode active 💤</div>
+              </div>
+              </div>
+              {% elif status == 'CALIBRATING' %}
+              <div style="display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 12px;">
+              <img src="/local/robot_calibrating.svg" style="height: 105px; width: 105px; object-fit: contain; flex-shrink: 0;" />
+              <div>
+              <div style="font-size: 1.2em; font-weight: bold; color: #0284c7; margin-bottom: 4px;">🎯 Calibrating Baseline...</div>
+              <div style="font-size: 0.85em; color: #0ea5e9; line-height: 1.4;">Sit upright &amp; hold still<br>Measuring pose for 5 seconds ⏳</div>
+              </div>
+              </div>
+              {% elif posture == 'BAD' %}
+              <div style="display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 12px;">
+              <img src="/local/robot_worried.svg" style="height: 105px; width: 105px; object-fit: contain; flex-shrink: 0;" />
+              <div>
+              <div style="font-size: 1.2em; font-weight: bold; color: #ef4444; margin-bottom: 4px;">⚠️ Posture Alert! ({{ reason }})</div>
+              <div style="font-size: 0.85em; color: #f87171; line-height: 1.4;">Please lift your chin &amp;<br>pull your shoulders back</div>
+              </div>
+              </div>
+              {% else %}
+              <div style="display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 12px;">
+              <img src="/local/robot_happy.svg" style="height: 105px; width: 105px; object-fit: contain; flex-shrink: 0;" />
+              <div>
+              <div style="font-size: 1.2em; font-weight: bold; color: #10b981; margin-bottom: 4px;">✨ Perfect Posture!</div>
+              <div style="font-size: 0.85em; color: #10b981; line-height: 1.4;">Spine &amp; neck alignment<br>looking fantastic 🦾</div>
+              </div>
+              </div>
+              {% endif %}
+
+          # --- Card 2: System Status & Monitoring (2x2 Grid) ---
+          - type: grid
+            title: System Status & Monitoring
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.postureguard_posture
+                name: Posture Verdict
+                icon: mdi:human-sitting-capacity
+                state_content:
+                  - state
+                  - last-changed
+              - type: tile
+                entity: sensor.postureguard_status
+                name: Pipeline State
+                icon: mdi:state-machine
+                state_content:
+                  - state
+                  - last-changed
+              - type: tile
+                entity: sensor.postureguard_reason
+                name: Alert Reason
+                icon: mdi:alert-circle
+                color: red
+              - type: tile
+                entity: switch.postureguard_mute
+                name: Buzzer Mute
+                icon: mdi:volume-off
+                tap_action:
+                  action: toggle
+
+          # --- Card 3: Interactive Controls (2 Columns) ---
+          - type: grid
+            title: Device Controls
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                entity: button.postureguard_recalibrate
+                name: Recalibrate Baseline
+                icon: mdi:refresh
+                show_name: true
+                show_icon: true
+                tap_action:
+                  action: press
+              - type: button
+                entity: button.postureguard_snooze
+                name: Snooze Alerts (10m)
+                icon: mdi:alarm-snooze
+                show_name: true
+                show_icon: true
+                tap_action:
+                  action: press
+
+      # =====================================================================
+      # COLUMN 2: Live Telemetry Gauges & 24h Trend Analytics
+      # (Desktop/Tablet: Right Column | Mobile: Bottom Section)
+      # =====================================================================
+      - type: vertical-stack
+        cards:
+          # --- Card 4: Live Telemetry Gauges (2x2 Grid) ---
+          - type: grid
+            title: Live Telemetry Gauges
+            columns: 2
+            square: false
+            cards:
+              - type: gauge
+                entity: sensor.postureguard_lean_in
+                name: Lean In Ratio
+                min: -0.3
+                max: 0.5
+                needle: true
+                severity:
+                  green: -0.3
+                  yellow: 0.10
+                  red: 0.15
+              - type: gauge
+                entity: sensor.postureguard_head_drop
+                name: Head Drop Ratio
+                min: 0.1
+                max: 0.6
+                needle: true
+                severity:
+                  red: 0.1
+                  yellow: 0.22
+                  green: 0.30
+              - type: gauge
+                entity: sensor.postureguard_shoulder_tilt
+                name: Shoulder Tilt (°)
+                min: 0
+                max: 25
+                needle: true
+                severity:
+                  green: 0
+                  yellow: 6
+                  red: 10
+              - type: gauge
+                entity: sensor.postureguard_fps
+                name: Pipeline FPS
+                min: 0
+                max: 40
+                needle: true
+                severity:
+                  red: 0
+                  yellow: 15
+                  green: 24
+
+          # --- Card 5: 24-Hour Trend Analytics (Dual Y-Axes) ---
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Posture Risk Trends (24h Combined)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            all_series_config:
+              stroke_width: 2
+              curve: smooth
+            yaxis:
+              # Left Axis: Distance Ratios (-0.3 to +0.6)
+              - id: ratio
+                min: -0.3
+                max: 0.6
+                decimals: 2
+                apex_config:
+                  tickAmount: 4
+                  title:
+                    text: "Ratio"
+              # Right Axis: Angular Degree (0 to 20°)
+              - id: deg
+                opposite: true
+                min: 0
+                max: 20
+                decimals: 1
+                apex_config:
+                  tickAmount: 4
+                  title:
+                    text: "Tilt (°)"
+            series:
+              - entity: sensor.postureguard_lean_in
+                name: Lean In
+                yaxis_id: ratio
+                type: area
+                color: '#ff9800'
+                opacity: 0.2
+                stroke_width: 2
+              - entity: sensor.postureguard_head_drop
+                name: Head Drop
+                yaxis_id: ratio
+                type: area
+                color: '#e74c3c'
+                opacity: 0.2
+                stroke_width: 2
+              - entity: sensor.postureguard_shoulder_tilt
+                name: Shoulder Tilt
+                yaxis_id: deg
+                type: line
+                color: '#3498db'
+                stroke_width: 2

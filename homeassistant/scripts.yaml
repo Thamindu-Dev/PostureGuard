@@ -1,0 +1,9 @@
+# PostureGuard Scripts (Modern Home Assistant 2024+ syntax)
+recalibrate_routine:
+  alias: "PostureGuard: Trigger Recalibration"
+  description: "Triggers calibration command via MQTT"
+  sequence:
+    - action: button.press
+      target:
+        entity_id: button.postureguard_recalibrate
+  mode: single

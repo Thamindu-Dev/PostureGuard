@@ -1,0 +1,168 @@
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+# PostureGuard MQTT Integration
+# Conforms to docs/latex/04_mqtt_contract.pdf
+mqtt:
+  sensor:
+    # --- Topic T2: Posture Verdict (GOOD / BAD / UNKNOWN) ---
+    - name: "postureguard_posture"
+      unique_id: "postureguard_posture"
+      state_topic: "postureguard/posture"
+      value_template: "{{ value_json.posture | default('UNKNOWN') }}"
+      icon: "mdi:human-sitting-capacity"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # --- Topic T2: Posture Alert Reasons (HEAD_DROP, LEAN_IN, SHOULDER_TILT) ---
+    - name: "postureguard_reason"
+      unique_id: "postureguard_reason"
+      state_topic: "postureguard/posture"
+      value_template: >-
+        {% if value_json.reasons is defined and value_json.reasons %}
+          {{ value_json.reasons | join(', ') }}
+        {% elif value_json.reason is defined and value_json.reason %}
+          {{ value_json.reason }}
+        {% else %}
+          None
+        {% endif %}
+      icon: "mdi:alert-circle-outline"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # --- Topic T1: System Pipeline Status (CALIBRATING, ACTIVE, SLEEP) ---
+    - name: "postureguard_status"
+      unique_id: "postureguard_status"
+      state_topic: "postureguard/status"
+      value_template: "{{ value_json.status | default('UNKNOWN') }}"
+      icon: "mdi:state-machine"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # --- Topic T3: Live Metrics - Lean In Ratio ---
+    - name: "postureguard_lean_in"
+      unique_id: "postureguard_lean_in"
+      state_topic: "postureguard/metrics"
+      value_template: "{{ value_json.lean_in | default(0.0) }}"
+      unit_of_measurement: "ratio"
+      state_class: measurement
+      icon: "mdi:angle-acute"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # --- Topic T3: Live Metrics - Head Drop Ratio ---
+    - name: "postureguard_head_drop"
+      unique_id: "postureguard_head_drop"
+      state_topic: "postureguard/metrics"
+      value_template: "{{ value_json.head_drop | default(0.0) }}"
+      unit_of_measurement: "ratio"
+      state_class: measurement
+      icon: "mdi:arrow-down-bold"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # --- Topic T3: Live Metrics - Shoulder Tilt Angle ---
+    - name: "postureguard_shoulder_tilt"
+      unique_id: "postureguard_shoulder_tilt"
+      state_topic: "postureguard/metrics"
+      value_template: "{{ value_json.shoulder_tilt_deg | default(0.0) }}"
+      unit_of_measurement: "°"
+      state_class: measurement
+      icon: "mdi:format-rotate-90"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # --- Topic T3: Pipeline Frame Rate (FPS) ---
+    - name: "postureguard_fps"
+      unique_id: "postureguard_fps"
+      state_topic: "postureguard/metrics"
+      value_template: "{{ value_json.fps | default(0.0) }}"
+      unit_of_measurement: "fps"
+      state_class: measurement
+      icon: "mdi:speedometer"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+  # --- Availability Binary Sensors (Connectivity) ---
+  binary_sensor:
+    # Topic T4: Python Edge Pipeline Online / Offline (LWT)
+    - name: "postureguard_pipeline_online"
+      unique_id: "postureguard_pipeline_online"
+      state_topic: "postureguard/pipeline/availability"
+      payload_on: "online"
+      payload_off: "offline"
+      device_class: connectivity
+      icon: "mdi:server-network"
+
+    # Topic T6: ESP32 Desktop Controller Online / Offline (LWT)
+    - name: "postureguard_controller_online"
+      unique_id: "postureguard_controller_online"
+      state_topic: "postureguard/device/availability"
+      payload_on: "online"
+      payload_off: "offline"
+      device_class: connectivity
+      icon: "mdi:chip"
+
+  # --- Topic T5: Interactive Command Buttons ---
+  button:
+    # Trigger 5-second calibration window
+    - name: "postureguard_recalibrate"
+      unique_id: "postureguard_recalibrate"
+      command_topic: "postureguard/cmd"
+      payload_press: '{"v":1,"cmd":"RECALIBRATE"}'
+      icon: "mdi:refresh"
+      availability:
+        - topic: "postureguard/pipeline/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+    # Snooze acoustic alerts for 10 minutes (600s)
+    - name: "postureguard_snooze"
+      unique_id: "postureguard_snooze"
+      command_topic: "postureguard/cmd"
+      payload_press: '{"v":1,"cmd":"SNOOZE","duration_s":600}'
+      icon: "mdi:alarm-snooze"
+      availability:
+        - topic: "postureguard/device/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
+  # --- Topic T5 / T7: Mute Switch ---
+  switch:
+    - name: "postureguard_mute"
+      unique_id: "postureguard_mute"
+      command_topic: "postureguard/cmd"
+      state_topic: "postureguard/device/state"
+      value_template: "{{ 'ON' if value_json.muted else 'OFF' }}"
+      payload_on: '{"v":1,"cmd":"MUTE","value":true}'
+      payload_off: '{"v":1,"cmd":"MUTE","value":false}'
+      state_on: "ON"
+      state_off: "OFF"
+      icon: "mdi:volume-off"
+      availability:
+        - topic: "postureguard/device/availability"
+          payload_available: "online"
+          payload_not_available: "offline"
+
