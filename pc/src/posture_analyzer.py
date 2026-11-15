@@ -1,36 +1,33 @@
-import os
-import math
-import time
+"""Pose geometry, robust calibration and hysteresis for PostureGuard."""
 import logging
-from dataclasses import dataclass
+import math
+import os
+import time
+from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import Optional, List, Tuple, Dict
-import numpy as np
-import mediapipe as mp
+from typing import List, Optional, Tuple
 
+import cv2
+import mediapipe as mp
+import numpy as np
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 logger = logging.getLogger(__name__)
 
 
 @dataclass
 class PostureMetrics:
-    """
-    Standard interface used by main.py and telemetry publishers.
-    DO NOT MODIFY FIELD NAMES.
-    """
-    head_drop: float            # Normalized vertical nose-to-shoulder-midpoint distance
-    shoulder_width: float       # Pixel distance between left and right shoulders
-    shoulder_tilt_deg: float    # Absolute shoulder tilt angle in degrees
-    nose_z: float               # Raw MediaPipe Z depth coordinate
-    lean_in: float              # Fused depth metric / relative apparent deviation
-    visibility: float           # Average visibility of key landmarks (nose, L shoulder, R shoulder)
+    head_drop: float
+    shoulder_width: float
+    shoulder_tilt_deg: float
+    nose_z: float
+    lean_in: float
+    visibility: float
 
 
 @dataclass
 class BaselineProfile:
-    """
-    Calibrated baseline posture metrics for the active user.
-    DO NOT MODIFY FIELD NAMES.
-    """
     head_drop: float
     shoulder_width: float
     shoulder_tilt_deg: float
@@ -38,185 +35,219 @@ class BaselineProfile:
 
 
 class PostureAnalyzer:
-    """
-    Posture Analysis & MediaPipe Engine Template.
-    
-    ASSIGNMENT FOR CV DEVELOPER:
-    ----------------------------
-    Implement pose extraction, geometric normalizations, calibration, and filtering
-    according to Project Rules Book Section 2 (Python & CV Standards):
-    
-    - Rule 2.2: MediaPipe Pose model (Landmarks 0, 11, 12; visibility threshold >= 0.65).
-    - Rule 2.3: Geometry & Metric Extraction:
-        * Head Drop = |Y_nose - Y_shoulder_midpoint| / ||P_shoulder_left - P_shoulder_right||
-        * Depth Fusion (Z-axis) = alpha * (W / W_baseline - 1) + (1 - alpha) * delta_Z_mediapipe
-        * Shoulder Tilt = |arctan2(Y_right - Y_left, X_right - X_left)| * 180 / pi
-    - Rule 2.4: Signal conditioning via Exponential Moving Average (EMA, beta=0.80).
-    - Rule 2.5: Auto-calibration engine (5.0s window, motion rejection & median baseline).
-    - Rule 2.6: Dual-threshold hysteresis (+15% to enter BAD, +8% to return to GOOD).
-    """
+    """Extract pose metrics; main.py owns debounce, state and MQTT alerts."""
 
     MIN_VISIBILITY = 0.65
     CALIBRATION_MIN_VISIBILITY = 0.80
 
     def __init__(
-        self,
-        coord_smooth_factor: float = 0.70,
-        metric_ema_beta: float = 0.80,
-        ema_beta: Optional[float] = None,
-    ):
-        """
-        TODO: CV Developer
-        Initialize smoothing parameters and MediaPipe Pose detector:
-        - Handle both MediaPipe 0.x (mp.solutions.pose) and MediaPipe 1.x (PoseLandmarker in RunningMode.VIDEO).
-        - Maintain state for previous smoothed coordinates (_prev_nose, _prev_l, _prev_r)
-          to prevent skeleton jitter.
-        - Initialize calibration lists and baseline storage.
-        """
-        if ema_beta is not None:
-            metric_ema_beta = ema_beta
-
-        self.coord_smooth = coord_smooth_factor
-        self.ema_beta = metric_ema_beta
-
-        self._prev_nose: Optional[np.ndarray] = None
-        self._prev_l: Optional[np.ndarray] = None
-        self._prev_r: Optional[np.ndarray] = None
-        self._smoothed_metrics: Optional[PostureMetrics] = None
-
-        self._is_in_bad_state = False
-
-        # Calibration state variables
+        self, coord_smooth_factor: float = 0.70,
+        metric_ema_beta: float = 0.80, ema_beta: Optional[float] = None,
+    ) -> None:
+        self.coord_smooth = float(os.getenv(
+            "COORD_SMOOTH_FACTOR", str(coord_smooth_factor)))
+        self.ema_beta = float(os.getenv(
+            "METRIC_EMA_BETA", str(metric_ema_beta if ema_beta is None else ema_beta)))
+        if not (0 <= self.coord_smooth < 1 and 0 <= self.ema_beta < 1):
+            raise ValueError("Smoothing factors must be in [0, 1)")
+        self.MIN_VISIBILITY = float(os.getenv("MIN_VISIBILITY", "0.65"))
+        self.CALIBRATION_MIN_VISIBILITY = float(os.getenv(
+            "CALIBRATION_MIN_VISIBILITY", "0.80"))
+        self.bad_threshold = float(os.getenv("POSTURE_BAD_THRESHOLD", "0.15"))
+        self.good_threshold = float(os.getenv("POSTURE_GOOD_THRESHOLD", "0.08"))
+        self.tilt_bad = float(os.getenv("TILT_BAD_DEG", "10.0"))
+        self.tilt_good = float(os.getenv("TILT_GOOD_DEG", "5.0"))
+        self.motion_limit = float(os.getenv("CALIBRATION_MOTION_PX", "20.0"))
+        self.depth_weight = float(os.getenv("DEPTH_WIDTH_WEIGHT", "0.6"))
+        if not (0 <= self.good_threshold < self.bad_threshold
+                and 0 <= self.tilt_good < self.tilt_bad
+                and 0 <= self.depth_weight <= 1 and self.motion_limit > 0
+                and 0 <= self.MIN_VISIBILITY <= self.CALIBRATION_MIN_VISIBILITY <= 1):
+            raise ValueError("Invalid posture or calibration thresholds")
+        self.baseline: Optional[BaselineProfile] = None
         self.is_calibrating = False
         self.calibration_start_time: Optional[float] = None
         self.calibration_duration_s = 5.0
         self._calibration_samples: List[PostureMetrics] = []
         self._calibration_shoulder_xs: List[float] = []
-        self.baseline: Optional[BaselineProfile] = None
+        self._reset_filters()
+        self._last_timestamp_ms = -1
+        self._pose = None
+        self._landmarker = None
+        # API availability, rather than a version number, selects the backend.
+        if hasattr(mp, "solutions") and hasattr(mp.solutions, "pose"):
+            self._pose = mp.solutions.pose.Pose(
+                model_complexity=1, enable_segmentation=False,
+                min_detection_confidence=0.5, min_tracking_confidence=0.5)
+        else:
+            from mediapipe.tasks import python
+            from mediapipe.tasks.python import vision
+            model = Path(os.getenv("POSE_MODEL_PATH", str(
+                Path(__file__).with_name("pose_landmarker_full.task"))))
+            if not model.is_file():
+                raise FileNotFoundError("Pose model missing: %s" % model)
+            self._landmarker = vision.PoseLandmarker.create_from_options(
+                vision.PoseLandmarkerOptions(
+                    base_options=python.BaseOptions(model_asset_path=str(model)),
+                    running_mode=vision.RunningMode.VIDEO, num_poses=1,
+                    output_segmentation_masks=False))
 
-        # --- [TODO: Initialize MediaPipe Pose / PoseLandmarker here] ---
-        pass
+    def _reset_filters(self) -> None:
+        self._prev_nose: Optional[np.ndarray] = None
+        self._prev_l: Optional[np.ndarray] = None
+        self._prev_r: Optional[np.ndarray] = None
+        self._smoothed_metrics: Optional[PostureMetrics] = None
+        self._is_in_bad_state = False
 
-    def start_calibration(self, duration_s: float = 5.0):
-        """
-        TODO: CV Developer
-        Start or restart a baseline calibration window.
-        1. Set self.is_calibrating = True.
-        2. Set self.calibration_start_time = time.time().
-        3. Clear self._calibration_samples and self._calibration_shoulder_xs.
-        4. Reset coordinate smoothing history.
-        """
+    def start_calibration(self, duration_s: float = 5.0) -> None:
+        if not math.isfinite(duration_s) or duration_s <= 0:
+            raise ValueError("Calibration duration must be positive")
         self.is_calibrating = True
+        # Kept as wall time because main.py uses time.time() for its countdown.
         self.calibration_start_time = time.time()
         self.calibration_duration_s = duration_s
+        self.baseline = None
         self._calibration_samples.clear()
         self._calibration_shoulder_xs.clear()
-        self._smoothed_metrics = None
-        self._prev_nose = None
-        self._prev_l = None
-        self._prev_r = None
-        self._is_in_bad_state = False
-        logger.info(f"Starting {duration_s:.1f}s upright posture calibration...")
+        self._reset_filters()
+        logger.info("Starting %.1fs upright calibration", duration_s)
 
-    def process_frame(
-        self, frame: np.ndarray
-    ) -> Tuple[Optional[PostureMetrics], Optional[List[str]], np.ndarray]:
-        """
-        TODO: CV Developer
-        Analyze an incoming video frame.
-        
-        Steps to implement:
-        1. Convert frame from BGR to RGB.
-        2. Run MediaPipe pose detection to extract landmarks.
-        3. Extract Nose (index 0), Left Shoulder (index 11), Right Shoulder (index 12).
-        4. Validate landmark visibility:
-           - In normal mode: all 3 must have visibility >= MIN_VISIBILITY (0.65).
-           - In calibration mode: visibility >= CALIBRATION_MIN_VISIBILITY (0.80).
-        5. Convert normalized [0..1] coordinates to pixel coordinates.
-        6. Apply point-level smoothing (self._smooth_point) on nose and shoulder points
-           to eliminate visual skeleton twitching.
-        7. Compute posture metrics:
-           - Shoulder width W = ||P_left - P_right||
-           - Midpoint M = (P_left + P_right) / 2
-           - Normalized Head Drop = |Y_nose - M_y| / W
-           - Shoulder Tilt angle = |atan2(Y_right - Y_left, X_right - X_left)| * 180 / pi
-           - Fused Lean-in depth metric relative to baseline
-        8. Apply EMA smoothing on raw metrics (self._apply_ema).
-        9. Draw skeleton overlay on annotated_frame (self._draw_overlay).
-        10. If calibrating:
-            - Store raw metrics and shoulder midpoint X for motion variance check.
-            - Return (smoothed_metrics, None, annotated_frame).
-        11. If active:
-            - Evaluate metrics against baseline (self._evaluate_posture).
-            - Return (smoothed_metrics, bad_reasons, annotated_frame).
-        """
-        annotated_frame = frame.copy()
-        # --- [YOUR CODE HERE] ---
-        return None, None, annotated_frame
+    def process_frame(self, frame: np.ndarray) -> Tuple[
+        Optional[PostureMetrics], Optional[List[str]], np.ndarray
+    ]:
+        annotated = frame.copy()
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        if self._pose is not None:
+            result = self._pose.process(rgb)
+            landmarks = (result.pose_landmarks.landmark
+                         if result.pose_landmarks else None)
+        else:
+            timestamp = max(self._last_timestamp_ms + 1,
+                            time.monotonic_ns() // 1_000_000)
+            self._last_timestamp_ms = timestamp
+            result = self._landmarker.detect_for_video(
+                mp.Image(image_format=mp.ImageFormat.SRGB,
+                         data=np.ascontiguousarray(rgb)), timestamp)
+            landmarks = result.pose_landmarks[0] if result.pose_landmarks else None
+        if not landmarks:
+            self._reset_filters()
+            return None, None, annotated
+        key = [landmarks[i] for i in (0, 11, 12)]
+        threshold = (self.CALIBRATION_MIN_VISIBILITY if self.is_calibrating
+                     else self.MIN_VISIBILITY)
+        if any(p.visibility is None or p.visibility < threshold
+               or not all(math.isfinite(v) for v in
+                          (p.x, p.y, p.z, p.visibility)) for p in key):
+            self._reset_filters()
+            return None, None, annotated
+        h, w = frame.shape[:2]
+        points = [np.array([p.x * w, p.y * h], dtype=float) for p in key]
+        raw_nose, raw_l, raw_r = points
+        raw_width = float(np.linalg.norm(raw_l - raw_r))
+        if raw_width <= 1e-6:
+            self._reset_filters()
+            return None, None, annotated
+        visibility = float(np.mean([p.visibility for p in key]))
+        # Calibration uses unsmoothed observations: filtering can hide movement.
+        raw_metrics = self._geometry(raw_nose, raw_l, raw_r, key[0].z, visibility)
+        nose = self._smooth_point(raw_nose, self._prev_nose)
+        left = self._smooth_point(raw_l, self._prev_l)
+        right = self._smooth_point(raw_r, self._prev_r)
+        self._prev_nose, self._prev_l, self._prev_r = nose, left, right
+        if np.linalg.norm(left - right) <= 1e-6:
+            self._reset_filters()
+            return None, None, annotated
+        metrics = self._apply_ema(self._geometry(
+            nose, left, right, key[0].z, visibility))
+        self._draw_overlay(annotated, nose, left, right, (left + right) / 2)
+        if self.is_calibrating:
+            self._calibration_samples.append(raw_metrics)
+            self._calibration_shoulder_xs.append(float((raw_l[0] + raw_r[0]) / 2))
+            return metrics, None, annotated
+        return metrics, self._evaluate_posture(metrics), annotated
+
+    def _geometry(self, nose: np.ndarray, left: np.ndarray,
+                  right: np.ndarray, nose_z: float,
+                  visibility: float) -> PostureMetrics:
+        width = float(np.linalg.norm(left - right))
+        midpoint = (left + right) / 2
+        # An undirected shoulder line has the same tilt in mirrored frames.
+        angle = math.degrees(math.atan2(right[1] - left[1], right[0] - left[0]))
+        tilt = abs((angle + 90) % 180 - 90)
+        lean = 0.0
+        if self.baseline is not None:
+            lean = (self.depth_weight * (width / self.baseline.shoulder_width - 1)
+                    + (1 - self.depth_weight) * (self.baseline.nose_z - nose_z))
+        return PostureMetrics(float(abs(nose[1] - midpoint[1]) / width),
+                              width, tilt, float(nose_z), float(lean), visibility)
 
     def finalize_calibration(self) -> Tuple[bool, Optional[str]]:
-        """
-        TODO: CV Developer
-        Evaluate gathered calibration samples (Rule 2.5):
-        1. Set self.is_calibrating = False.
-        2. Ensure at least 15 valid samples were collected; if not, return (False, "LOW_FRAME_COUNT").
-        3. Check motion stability: standard deviation of shoulder midpoint X during calibration.
-           If std > 20.0 px, user was moving: return (False, "RETRY").
-        4. Compute robust median values for:
-           - head_drop = median(collected_head_drop)
-           - shoulder_width = median(collected_shoulder_width)
-           - shoulder_tilt_deg = median(collected_shoulder_tilt_deg)
-           - nose_z = median(collected_nose_z)
-        5. Store in self.baseline = BaselineProfile(...)
-        6. Return (True, None).
-        """
         self.is_calibrating = False
-        # --- [YOUR CODE HERE] ---
-        return False, "NOT_IMPLEMENTED"
+        self.baseline = None
+        if len(self._calibration_samples) < 15:
+            return False, "LOW_FRAME_COUNT"
+        if np.std(self._calibration_shoulder_xs) > self.motion_limit:
+            return False, "RETRY"
+        values = {f.name: float(np.median([
+            getattr(s, f.name) for s in self._calibration_samples]))
+            for f in fields(BaselineProfile)}
+        if (not all(math.isfinite(v) for v in values.values())
+                or values["head_drop"] <= 1e-6 or values["shoulder_width"] <= 1e-6):
+            return False, "RETRY"
+        self.baseline = BaselineProfile(**values)
+        self._reset_filters()
+        logger.info("Upright baseline calibrated from %d samples",
+                    len(self._calibration_samples))
+        return True, None
 
-    def _smooth_point(self, current: np.ndarray, previous: Optional[np.ndarray]) -> np.ndarray:
-        """
-        TODO: CV Developer
-        Smooth coordinate using EMA:
-        smoothed = factor * previous + (1.0 - factor) * current
-        """
+    def _smooth_point(self, current: np.ndarray,
+                      previous: Optional[np.ndarray]) -> np.ndarray:
         if previous is None:
-            return current
-        return self.coord_smooth * previous + (1.0 - self.coord_smooth) * current
+            return current.copy()
+        return self.coord_smooth * previous + (1 - self.coord_smooth) * current
 
     def _apply_ema(self, raw: PostureMetrics) -> PostureMetrics:
-        """
-        TODO: CV Developer
-        Apply Exponential Moving Average smoothing on numeric metrics (Rule 2.4):
-        S_t = beta * S_{t-1} + (1.0 - beta) * raw
-        """
-        # --- [YOUR CODE HERE] ---
-        return raw
+        previous = self._smoothed_metrics
+        values = {f.name: (getattr(raw, f.name) if previous is None
+                          or f.name == "visibility" else
+                          self.ema_beta * getattr(previous, f.name)
+                          + (1 - self.ema_beta) * getattr(raw, f.name))
+                  for f in fields(PostureMetrics)}
+        self._smoothed_metrics = PostureMetrics(**values)
+        return self._smoothed_metrics
 
     def _evaluate_posture(self, metrics: PostureMetrics) -> List[str]:
-        """
-        TODO: CV Developer
-        Compare smoothed metrics against self.baseline with dual-threshold hysteresis (Rule 2.4 & 2.6):
-        - If NOT currently in bad state:
-            * Trigger 'HEAD_DROP' if (baseline.head_drop - metrics.head_drop) / baseline.head_drop > 0.15 (+15%)
-            * Trigger 'LEAN_IN' if metrics.lean_in > 0.15 (+15%)
-            * Trigger 'SHOULDER_TILT' if |metrics.shoulder_tilt_deg - baseline.shoulder_tilt_deg| > 10.0 deg
-        - If currently in bad state:
-            * Recover back to GOOD only when all deviations drop below +8% (0.08) and tilt < 5.0 deg.
-        
-        Returns:
-            List of active violation reasons (e.g. ['HEAD_DROP']), or [] if GOOD.
-        """
-        # --- [YOUR CODE HERE] ---
-        return []
+        if self.baseline is None:
+            return []
+        compression = ((self.baseline.head_drop - metrics.head_drop)
+                       / self.baseline.head_drop)
+        tilt = abs(metrics.shoulder_tilt_deg - self.baseline.shoulder_tilt_deg)
+        if self._is_in_bad_state:
+            reasons = [name for name, value, limit in (
+                ("HEAD_DROP", compression, self.good_threshold),
+                ("LEAN_IN", metrics.lean_in, self.good_threshold),
+                ("SHOULDER_TILT", tilt, self.tilt_good)) if value >= limit]
+        else:
+            reasons = [name for name, value, limit in (
+                ("HEAD_DROP", compression, self.bad_threshold),
+                ("LEAN_IN", metrics.lean_in, self.bad_threshold),
+                ("SHOULDER_TILT", tilt, self.tilt_bad)) if value > limit]
+        self._is_in_bad_state = bool(reasons)
+        return reasons
 
-    def _draw_overlay(self, frame, p_nose, p_l, p_r, p_midpoint):
-        """
-        TODO: CV Developer
-        Draw visual skeleton lines and circles on frame using OpenCV:
-        - Line between left and right shoulders (e.g. yellow)
-        - Vector line between nose and shoulder midpoint (e.g. cyan/orange)
-        - Circles at nose and shoulder positions
-        """
-        # --- [YOUR CODE HERE] ---
-        pass
+    def _draw_overlay(self, frame: np.ndarray, p_nose: np.ndarray,
+                      p_l: np.ndarray, p_r: np.ndarray,
+                      p_midpoint: np.ndarray) -> None:
+        nose, left, right, midpoint = [tuple(np.rint(p).astype(int))
+                                      for p in (p_nose, p_l, p_r, p_midpoint)]
+        cv2.line(frame, left, right, (0, 255, 255), 2, cv2.LINE_AA)
+        cv2.line(frame, nose, midpoint, (255, 255, 0), 2, cv2.LINE_AA)
+        for point in (nose, left, right):
+            cv2.circle(frame, point, 5, (0, 200, 255), -1, cv2.LINE_AA)
+
+    def close(self) -> None:
+        """Release detector resources when using this class independently."""
+        for detector in (self._pose, self._landmarker):
+            if detector is not None:
+                detector.close()
+        self._pose = self._landmarker = None
