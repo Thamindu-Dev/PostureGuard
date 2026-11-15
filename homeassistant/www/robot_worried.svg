@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="100%" height="100%">
+  <defs>
+    <!-- Soft Glow Filter Red/Orange -->
+    <filter id="glow-red" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity="0.18" />
+    </filter>
+    <linearGradient id="body-grad-worried" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e2e8f0" />
+    </linearGradient>
+    <linearGradient id="screen-grad-alert" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2d1515" />
+      <stop offset="100%" stop-color="#1a0a0a" />
+    </linearGradient>
+    <linearGradient id="ear-grad-alert" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f87171" />
+      <stop offset="100%" stop-color="#dc2626" />
+    </linearGradient>
+  </defs>
+
+  <style>
+    @keyframes alert-pulse {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-2deg); }
+      75% { transform: translateY(-2px) rotate(2deg); }
+    }
+    @keyframes siren {
+      0%, 100% { opacity: 1; r: 10px; }
+      50% { opacity: 0.4; r: 7px; }
+    }
+    .worried-robot { animation: alert-pulse 2.2s ease-in-out infinite; }
+    .siren-bulb { animation: siren 0.9s ease-in-out infinite; }
+  </style>
+
+  <!-- Shadow under robot -->
+  <ellipse cx="120" cy="265" rx="55" ry="8" fill="#000000" opacity="0.14" />
+
+  <g class="worried-robot">
+    <!-- Antenna (Flashing Red Warning Beacon) -->
+    <rect x="116" y="22" width="8" height="22" rx="4" fill="#94a3b8" />
+    <circle cx="120" cy="18" r="10" fill="#ef4444" filter="url(#glow-red)" class="siren-bulb" />
+    <circle cx="120" cy="18" r="4" fill="#ffffff" />
+
+    <!-- Left Ear / Alert Red Pod -->
+    <rect x="36" y="70" width="16" height="34" rx="8" fill="url(#ear-grad-alert)" filter="url(#shadow)" />
+    <!-- Right Ear / Alert Red Pod -->
+    <rect x="188" y="70" width="16" height="34" rx="8" fill="url(#ear-grad-alert)" filter="url(#shadow)" />
+
+    <!-- Left Arm (Reaching up to Head) -->
+    <path d="M 66 148 C 50 140 42 108 52 98 C 58 92 68 100 66 112 C 64 122 72 138 78 144 Z" fill="url(#body-grad-worried)" filter="url(#shadow)" />
+    <circle cx="51" cy="97" r="8" fill="#f87171" />
+
+    <!-- Right Arm (Warning Gesture) -->
+    <path d="M 172 148 C 188 140 198 108 188 98 C 182 92 172 100 174 112 C 176 122 168 138 162 144 Z" fill="url(#body-grad-worried)" filter="url(#shadow)" />
+    <circle cx="189" cy="97" r="8" fill="#f87171" />
+
+    <!-- Robot Body -->
+    <path d="M 72 140 Q 120 135 168 140 Q 185 195 165 230 Q 120 242 75 230 Q 55 195 72 140 Z" fill="url(#body-grad-worried)" filter="url(#shadow)" />
+    
+    <!-- Chest Screen (Alert Warning Triangle) -->
+    <rect x="94" y="162" width="52" height="42" rx="10" fill="url(#screen-grad-alert)" />
+    <!-- Glowing Exclamation Triangle -->
+    <path d="M 120 171 L 136 195 L 104 195 Z" fill="none" stroke="#ef4444" stroke-width="3" stroke-linejoin="round" filter="url(#glow-red)" />
+    <line x1="120" y1="178" x2="120" y2="187" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+    <circle cx="120" cy="191" r="1.5" fill="#ef4444" />
+
+    <!-- Robot Head -->
+    <rect x="46" y="38" width="148" height="106" rx="42" fill="url(#body-grad-worried)" filter="url(#shadow)" />
+
+    <!-- Face Screen -->
+    <rect x="58" y="50" width="124" height="82" rx="30" fill="url(#screen-grad-alert)" />
+
+    <!-- Worried Slanted Eyes (> < expression) -->
+    <!-- Left Eye (Slanted worried) -->
+    <line x1="78" y1="76" x2="100" y2="88" stroke="#f87171" stroke-width="4.5" stroke-linecap="round" filter="url(#glow-red)" />
+    <line x1="78" y1="92" x2="100" y2="88" stroke="#f87171" stroke-width="4.5" stroke-linecap="round" filter="url(#glow-red)" />
+
+    <!-- Right Eye (Slanted worried) -->
+    <line x1="162" y1="76" x2="140" y2="88" stroke="#f87171" stroke-width="4.5" stroke-linecap="round" filter="url(#glow-red)" />
+    <line x1="162" y1="92" x2="140" y2="88" stroke="#f87171" stroke-width="4.5" stroke-linecap="round" filter="url(#glow-red)" />
+
+    <!-- Worried Wavy Mouth -->
+    <path d="M 108 108 Q 114 104 120 108 Q 126 112 132 108" fill="none" stroke="#f87171" stroke-width="3.5" stroke-linecap="round" filter="url(#glow-red)" />
+  </g>
+</svg>
+

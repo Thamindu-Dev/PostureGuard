@@ -3,6 +3,7 @@ import json
 import paho.mqtt.client as mqtt
 import time
 import logging
+from pathlib import Path
 from dotenv import load_dotenv
 from typing import List, Optional, Callable, Union
 
@@ -12,7 +13,11 @@ logger = logging.getLogger(__name__)
 
 class PostureGuardMQTT:
     def __init__(self):
-        load_dotenv()
+        env_path = Path(__file__).resolve().parent / ".env"
+        if env_path.exists():
+            load_dotenv(dotenv_path=env_path)
+        else:
+            load_dotenv()
 
         # Defined and initialised global variables from .env file
         self.broker = os.getenv("MQTT_BROKER", "CLUSTER_ID.s1.eu.hivemq.cloud")

@@ -1,0 +1,30 @@
+# PostureGuard Automations (Modern Home Assistant 2024+ syntax)
+- id: 'postureguard_bad_posture_alert'
+  alias: 'PostureGuard: Bad Posture Alert'
+  description: 'Triggers persistent notification when BAD posture is detected'
+  triggers:
+    - trigger: state
+      entity_id: sensor.postureguard_posture
+      to: 'BAD'
+      for:
+        seconds: 30
+  actions:
+    - action: persistent_notification.create
+      data:
+        title: "⚠️ Posture Alert"
+        message: "Bad posture detected: {{ states('sensor.postureguard_reason') }}. Please adjust your sitting position."
+        notification_id: "postureguard_alert"
+  mode: restart
+
+- id: 'postureguard_posture_recovered'
+  alias: 'PostureGuard: Posture Recovered'
+  description: 'Dismisses notification when posture returns to GOOD'
+  triggers:
+    - trigger: state
+      entity_id: sensor.postureguard_posture
+      to: 'GOOD'
+  actions:
+    - action: persistent_notification.dismiss
+      data:
+        notification_id: "postureguard_alert"
+  mode: single

@@ -1,6 +1,8 @@
 import os
 import json
 import time
+import math
+import random
 from pathlib import Path
 from dotenv import load_dotenv
 import paho.mqtt.client as mqtt
@@ -22,6 +24,7 @@ PASSWORD = os.getenv("MQTT_PASSWORD", "")
 # MQTT Topics
 TOPIC_STATUS = "postureguard/status"
 TOPIC_POSTURE = "postureguard/posture"
+TOPIC_METRICS = "postureguard/metrics"
 TOPIC_AVAILABILITY = "postureguard/pipeline/availability"
 TOPIC_CMD = "postureguard/cmd"
 
@@ -90,7 +93,7 @@ client.connect(BROKER, PORT, 60)
 client.loop_start()
 
 # Helper function to avoid repeating publish code
-def publish_test_state(status="ACTIVE", posture=None, reasons=None):
+def publish_test_state(status="ACTIVE", posture=None, reasons=None, lean_in=1.0, head_drop=1.0, shoulder_tilt_deg=0.0, fps=30.0):
     ts = int(time.time())
     status_payload = json.dumps({"v": 1, "status": status, "ts": ts})
     client.publish(TOPIC_STATUS, status_payload, qos=1, retain=True)
@@ -101,28 +104,41 @@ def publish_test_state(status="ACTIVE", posture=None, reasons=None):
             p_data["reasons"] = reasons
         client.publish(TOPIC_POSTURE, json.dumps(p_data), qos=1, retain=True)
 
-    print(f">> Sent: Status={status} | Posture={posture} ({reasons or ''})")
+    if status == "ACTIVE":
+        metrics_payload = json.dumps({
+            "v": 1,
+            "lean_in": round(lean_in, 3),
+            "head_drop": round(head_drop, 3),
+            "shoulder_tilt_deg": round(shoulder_tilt_deg, 1),
+            "visibility": 0.95,
+            "fps": round(fps, 1),
+            "ts": ts
+        })
+        client.publish(TOPIC_METRICS, metrics_payload, qos=1, retain=True)
+
+    print(f">> Sent: Status={status} | Posture={posture} ({reasons or ''}) | LeanIn={lean_in} HeadDrop={head_drop} Tilt={shoulder_tilt_deg}° FPS={fps}")
 
 try:
     while True:
         print("\n========== POSTUREGUARD TEST MENU ==========")
-        print("1. Send GOOD Posture")
-        print("2. Send BAD Posture (Head drop)")
-        print("3. Send BAD Posture (Lean in)")
+        print("1. Send GOOD Posture (Metrics: 1.0, 1.0, 0.0°)")
+        print("2. Send BAD Posture (Head drop: 0.70)")
+        print("3. Send BAD Posture (Lean in: 1.30)")
         print("4. Send CALIBRATING")
         print("5. Send SLEEP")
         print("6. Send MUTE Command")
+        print("7. Stream Live Posture Simulation (15 seconds)")
         print("q. Disconnect & Exit")
         print("============================================")
 
         choice = input("Enter your choice: ").strip().lower()
 
         if choice == "1":
-            publish_test_state(status="ACTIVE", posture="GOOD")
+            publish_test_state(status="ACTIVE", posture="GOOD", lean_in=1.0, head_drop=1.0, shoulder_tilt_deg=0.5, fps=30.0)
         elif choice == "2":
-            publish_test_state(status="ACTIVE", posture="BAD", reasons=["HEAD_DROP"])
+            publish_test_state(status="ACTIVE", posture="BAD", reasons=["HEAD_DROP"], lean_in=1.02, head_drop=0.70, shoulder_tilt_deg=1.5, fps=30.0)
         elif choice == "3":
-            publish_test_state(status="ACTIVE", posture="BAD", reasons=["LEAN_IN"])
+            publish_test_state(status="ACTIVE", posture="BAD", reasons=["LEAN_IN"], lean_in=1.30, head_drop=0.98, shoulder_tilt_deg=-2.0, fps=30.0)
         elif choice == "4":
             publish_test_state(status="CALIBRATING")
         elif choice == "5":
@@ -131,6 +147,15 @@ try:
             mute_payload = json.dumps({"cmd": "MUTE", "value": True})
             client.publish(TOPIC_CMD, mute_payload, qos=1)
             print(">> Sent: MUTE command published!")
+        elif choice == "7":
+            print("Streaming 15 seconds of simulated posture data...")
+            for i in range(15):
+                sim_lean = 0.95 + 0.1 * math.sin(i * 0.5)
+                sim_head = 0.95 + 0.05 * (i % 2)
+                sim_tilt = float(random.randint(-4, 4))
+                publish_test_state(status="ACTIVE", posture="GOOD", lean_in=sim_lean, head_drop=sim_head, shoulder_tilt_deg=sim_tilt, fps=29.5)
+                time.sleep(1)
+            print("Live stream completed!")
         elif choice == "q":
             print("Disconnecting...")
             client.publish(TOPIC_AVAILABILITY, "offline", qos=1, retain=True)

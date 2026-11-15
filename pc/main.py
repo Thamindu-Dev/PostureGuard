@@ -9,7 +9,8 @@ import sys
 import time
 import logging
 from pathlib import Path
-from typing import Optional, List
+from typing import Optional, List, Union
+from dotenv import load_dotenv
 import cv2
 import numpy as np
 
@@ -19,6 +20,13 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 if str(BASE_DIR / "src") not in sys.path:
     sys.path.insert(0, str(BASE_DIR / "src"))
+
+# Load .env
+env_path = BASE_DIR / ".env"
+if env_path.exists():
+    load_dotenv(dotenv_path=env_path)
+else:
+    load_dotenv()
 
 from mqtt_client import PostureGuardMQTT
 from src.video_stream import VideoStreamReader
@@ -34,15 +42,26 @@ logger = logging.getLogger("PostureGuard-Pipeline")
 
 
 class PostureGuardServer:
-    def __init__(self):
+    def __init__(
+        self,
+        source: Optional[Union[int, str]] = None,
+        show_gui: Optional[bool] = None,
+    ):
         # 1. Load Configurations from environment / .env
         self.cam_stream_url = os.getenv("CAM_STREAM_URL", "").strip()
         dev_cam_raw = os.getenv("DEV_CAMERA_SOURCE", "0").strip()
         self.dev_camera_source = int(dev_cam_raw) if dev_cam_raw.isdigit() else dev_cam_raw
 
-        # Select primary video source (stream URL if provided, otherwise local webcam)
-        self.video_source = self.cam_stream_url if self.cam_stream_url else self.dev_camera_source
-        self.show_gui = os.getenv("SHOW_GUI", "true").lower() in ("true", "1", "yes")
+        # Select primary video source (CLI argument > stream URL > local webcam/file)
+        if source is not None:
+            self.video_source = int(source) if str(source).isdigit() else source
+        else:
+            self.video_source = self.cam_stream_url if self.cam_stream_url else self.dev_camera_source
+
+        if show_gui is not None:
+            self.show_gui = show_gui
+        else:
+            self.show_gui = os.getenv("SHOW_GUI", "true").lower() in ("true", "1", "yes")
 
         # Thresholds and timings (from Rulebook Section 2)
         self.calibration_duration_s = float(os.getenv("CALIBRATION_DURATION_S", "5.0"))
@@ -212,13 +231,13 @@ class PostureGuardServer:
                         self.last_metrics_ts = now
 
                 else:
-                    # No landmarks detected: check for auto-sleep timeout (Rule 2.6)
+                    # No landmarks detected: reset slouch debounce and check for auto-sleep timeout (Rule 2.6)
+                    self.bad_posture_start_ts = None
                     time_unseen = now - self.last_seen_ts
                     if time_unseen >= self.sleep_timeout_s:
                         self.system_state = "SLEEP"
                         self.current_posture = "UNKNOWN"
                         self.active_reasons.clear()
-                        self.bad_posture_start_ts = None
                         self.mqtt.publish_status("SLEEP")
                         self.mqtt.publish_posture("UNKNOWN")
                         logger.info(f"No user detected for {time_unseen:.0f}s. State -> SLEEP")
@@ -317,22 +336,35 @@ class PostureGuardServer:
                 2,
             )
 
-        # Debounce Progress Bar
-        elif self.system_state == "ACTIVE" and self.bad_posture_start_ts is not None:
-            slouch_elapsed = now - self.bad_posture_start_ts
-            fraction = min(1.0, slouch_elapsed / self.bad_debounce_s)
-            bar_w = int(240 * fraction)
-            cv2.rectangle(frame, (15, h - 45), (15 + 240, h - 25), (60, 60, 60), -1)
-            cv2.rectangle(frame, (15, h - 45), (15 + bar_w, h - 25), (0, 0, 255), -1)
-            cv2.putText(
-                frame,
-                f"Slouch Debounce: {slouch_elapsed:.1f}s / {self.bad_debounce_s:.0f}s",
-                (15, h - 52),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.50,
-                (0, 100, 255),
-                1,
-            )
+        # Debounce Progress Bar or Sleep Countdown
+        elif self.system_state == "ACTIVE":
+            if self.bad_posture_start_ts is not None:
+                slouch_elapsed = now - self.bad_posture_start_ts
+                fraction = min(1.0, slouch_elapsed / self.bad_debounce_s)
+                bar_w = int(240 * fraction)
+                cv2.rectangle(frame, (15, h - 45), (15 + 240, h - 25), (60, 60, 60), -1)
+                cv2.rectangle(frame, (15, h - 45), (15 + bar_w, h - 25), (0, 0, 255), -1)
+                cv2.putText(
+                    frame,
+                    f"Slouch Debounce: {slouch_elapsed:.1f}s / {self.bad_debounce_s:.0f}s",
+                    (15, h - 52),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.50,
+                    (0, 100, 255),
+                    1,
+                )
+            elif metrics is None:
+                unseen = now - self.last_seen_ts
+                sleep_rem = max(0.0, self.sleep_timeout_s - unseen)
+                cv2.putText(
+                    frame,
+                    f"No person detected. Sleep in: {sleep_rem:.0f}s",
+                    (15, h - 35),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.60,
+                    (0, 165, 255),
+                    2,
+                )
 
         # Live Metrics Telemetry
         if metrics is not None:
@@ -353,7 +385,22 @@ class PostureGuardServer:
 
 
 def main():
-    server = PostureGuardServer()
+    import argparse
+    parser = argparse.ArgumentParser(description="PostureGuard CV Pipeline")
+    parser.add_argument(
+        "--source", "-s",
+        type=str,
+        default=None,
+        help="Video source: camera index (e.g. 0), stream URL, or path to MP4/AVI video file"
+    )
+    parser.add_argument(
+        "--no-gui",
+        action="store_true",
+        help="Disable OpenCV visualization window"
+    )
+    args = parser.parse_args()
+
+    server = PostureGuardServer(source=args.source, show_gui=not args.no_gui)
     server.start()
 
 

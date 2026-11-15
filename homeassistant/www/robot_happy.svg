@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="100%" height="100%">
+  <defs>
+    <!-- Soft Glow Filter -->
+    <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity="0.15" />
+    </filter>
+    <!-- Gradients -->
+    <linearGradient id="body-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#dbe4ee" />
+    </linearGradient>
+    <linearGradient id="screen-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <linearGradient id="ear-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+
+  <style>
+    @keyframes hover {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-15deg); }
+    }
+    .robot-group { animation: hover 3.5s ease-in-out infinite; }
+    .waving-arm { transform-origin: 175px 145px; animation: wave 1.8s ease-in-out infinite; }
+  </style>
+
+  <!-- Shadow under robot -->
+  <ellipse cx="120" cy="265" rx="55" ry="8" fill="#000000" opacity="0.12" />
+
+  <g class="robot-group">
+    <!-- Antenna -->
+    <rect x="116" y="22" width="8" height="22" rx="4" fill="#94a3b8" />
+    <circle cx="120" cy="18" r="9" fill="#10b981" filter="url(#glow-cyan)" />
+    <circle cx="120" cy="18" r="4" fill="#ffffff" />
+
+    <!-- Left Ear / Side Pod -->
+    <rect x="36" y="70" width="16" height="34" rx="8" fill="url(#ear-grad)" filter="url(#shadow)" />
+    <rect x="42" y="77" width="4" height="20" rx="2" fill="#e0f2fe" opacity="0.6" />
+
+    <!-- Right Ear / Side Pod -->
+    <rect x="188" y="70" width="16" height="34" rx="8" fill="url(#ear-grad)" filter="url(#shadow)" />
+    <rect x="194" y="77" width="4" height="20" rx="2" fill="#e0f2fe" opacity="0.6" />
+
+    <!-- Left Arm (Resting) -->
+    <path d="M 62 145 C 50 160 50 185 64 195 C 72 200 76 190 70 180 C 62 170 65 155 72 148 Z" fill="url(#body-grad)" filter="url(#shadow)" />
+
+    <!-- Right Arm (Waving Cheerful) -->
+    <g class="waving-arm">
+      <path d="M 172 145 C 190 140 205 125 200 110 C 195 100 185 105 182 115 C 178 128 172 135 165 142 Z" fill="url(#body-grad)" filter="url(#shadow)" />
+      <!-- Waving Hand -->
+      <circle cx="201" cy="108" r="9" fill="#38bdf8" />
+    </g>
+
+    <!-- Robot Body -->
+    <path d="M 72 140 Q 120 135 168 140 Q 185 195 165 230 Q 120 242 75 230 Q 55 195 72 140 Z" fill="url(#body-grad)" filter="url(#shadow)" />
+    <!-- Chest Screen / Posture Gauge -->
+    <rect x="94" y="162" width="52" height="42" rx="10" fill="url(#screen-grad)" />
+    <!-- Glowing Posture Heart / Checkmark (Green = Good) -->
+    <path d="M 107 183 L 116 192 L 133 174" fill="none" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow-cyan)" />
+
+    <!-- Robot Head -->
+    <rect x="46" y="38" width="148" height="106" rx="42" fill="url(#body-grad)" filter="url(#shadow)" />
+
+    <!-- Face Screen -->
+    <rect x="58" y="50" width="124" height="82" rx="30" fill="url(#screen-grad)" />
+
+    <!-- Happy Eyes (Smiling Arc ^ ^) -->
+    <!-- Left Eye -->
+    <path d="M 78 88 Q 90 72 102 88" fill="none" stroke="#00e5ff" stroke-width="5" stroke-linecap="round" filter="url(#glow-cyan)" />
+    <!-- Right Eye -->
+    <path d="M 138 88 Q 150 72 162 88" fill="none" stroke="#00e5ff" stroke-width="5" stroke-linecap="round" filter="url(#glow-cyan)" />
+
+    <!-- Cheerful Blush -->
+    <ellipse cx="75" cy="100" rx="6" ry="4" fill="#fb7185" opacity="0.55" />
+    <ellipse cx="165" cy="100" rx="6" ry="4" fill="#fb7185" opacity="0.55" />
+
+    <!-- Smiling Mouth -->
+    <path d="M 112 105 Q 120 114 128 105" fill="none" stroke="#00e5ff" stroke-width="3.5" stroke-linecap="round" filter="url(#glow-cyan)" />
+  </g>
+</svg>
+
