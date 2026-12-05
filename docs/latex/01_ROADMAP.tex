@@ -61,9 +61,10 @@
 \setlength{\emergencystretch}{2em}
 \setlist[itemize]{leftmargin=1.4em, itemsep=2pt, topsep=3pt, label={\color{pgAccent}\textbullet}}
 
-% Checklist (Markdown "- [ ]")
+% Checklist (Markdown "- [ ]" / "- [x]")
 \newlist{checklist}{itemize}{2}
 \setlist[checklist]{leftmargin=1.7em, itemsep=3pt, topsep=4pt, label={\color{pgPrimary}$\square$}}
+\newcommand{\done}{\item[\color{tipC}$\boxtimes$]}
 
 \makeatletter\newcommand{\pgtoc}{\@starttoc{toc}}\makeatother
 \newcommand{\code}[1]{{\normalfont\ttfamily\color{pgPrimary!85!black}#1}}
@@ -128,12 +129,12 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{0}{Planning \& Repository Setup}{}
 
 \begin{checklist}
-  \item Assign roles: CV/Python $\cdot$ ESP32 firmware $\cdot$ Networking/MQTT/HA $\cdot$ Hardware \& docs.
-  \item Add \code{README.md}, \code{.gitignore}, \code{docs/ROADMAP.md} to the repo.
-  \item Agree on branching (\code{main} stable, \code{dev}, feature branches) and PR review rules.
-  \item Create the folder structure (\code{pc/}, \code{firmware/}, \code{homeassistant/}, \code{mosquitto/}, \code{docs/}, \code{tests/}).
-  \item Create GitHub Issues/Project board from this roadmap.
-  \item Verify all hardware has arrived (ESP32-CAM, MB Shield, ESP32 Dev Board, display, buzzer, 5\,V 2\,A PSU, heatsink, jumper wires).
+  \done Assign roles: CV/Python $\cdot$ ESP32 firmware $\cdot$ Networking/MQTT/HA $\cdot$ Hardware \& docs.
+  \done Add \code{README.md}, \code{.gitignore}, \code{docs/ROADMAP.md} to the repo.
+  \done Agree on branching (\code{main} stable, \code{dev}, feature branches) and PR review rules.
+  \done Create the folder structure (\code{pc/}, \code{firmware/}, \code{homeassistant/}, \code{mosquitto/}, \code{docs/}, \code{tests/}).
+  \done Create GitHub Issues/Project board from this roadmap.
+  \done Verify all hardware has arrived (ESP32-CAM, MB Shield, ESP32 DevKit V1, display, passive buzzer, RGB LED, tactile buttons, 5\,V 2\,A PSU, heatsinks, jumper wires).
 \end{checklist}
 
 \exitcrit{Everyone can clone, branch and push; roles assigned.}
@@ -144,11 +145,11 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{1}{HiveMQ Cloud Cluster \& MQTT Foundation}{}
 
 \begin{checklist}
-  \item Set up the Wi-Fi router (2.4\,GHz); create \textbf{DHCP reservations} for ESP32-CAM and ESP32 Dev Board.
-  \item Create a free cluster on \textbf{HiveMQ Cloud}; configure client credentials (username \& password) for components.
-  \item Verify outgoing TLS port 8883 connectivity.
-  \item Test broker connectivity using the \textbf{HiveMQ Web Client} and Python/ESP32 test scripts.
-  \item \textbf{Review \& sign off the MQTT contract} in \code{mqtt\_contract.md} (draft v0.1 exists), confirming:
+  \done Set up the Wi-Fi router (2.4\,GHz); create \textbf{DHCP reservations} for ESP32-CAM and ESP32 Dev Board.
+  \done Create a free cluster on \textbf{HiveMQ Cloud}; configure client credentials (username \& password) for components.
+  \done Verify outgoing TLS port 8883 connectivity.
+  \done Test broker connectivity using the \textbf{HiveMQ Web Client} and Python/ESP32 test scripts.
+  \done \textbf{Review \& sign off the MQTT contract} in \code{mqtt\_contract.md}, confirming:
   \begin{itemize}
     \item Topic names, payload JSON schema, QoS, retained flags.
     \item States: \code{ACTIVE}, \code{CALIBRATING}, \code{SLEEP}, posture \code{GOOD}/\code{BAD}.
@@ -165,9 +166,9 @@ See the \textbf{Design Guidelines \& Recommendations} document
 
 \begin{checklist}
   \item Mount ESP32-CAM on MB Shield; confirm flashing works.
-  \item Flash an HTTP MJPEG stream firmware (camera only -- no other logic).
-  \item Keep Wi-Fi credentials in a git-ignored \code{secrets.h}; commit \code{secrets.h.example}.
-  \item Tune resolution/quality/frame-rate for the OV3660 (balance latency vs.\ detail).
+  \item Flash an HTTP MJPEG stream firmware (camera only -- no other logic) --- firmware finalized in \code{esp32\_cam\_stream.ino}.
+  \done Keep Wi-Fi credentials in a git-ignored \code{secrets.h}; commit \code{secrets.h.example}.
+  \done Tune resolution/quality/frame-rate for the OV3660 (balance latency vs.\ detail).
   \item Attach heatsink; run the stream for $\geq$\,30\,min on the 5\,V 2\,A supply and note stability/temperature.
   \item Decide camera placement (monitor top, eye level, $\sim$50--80\,cm) and document it.
 \end{checklist}
@@ -180,18 +181,18 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \emph{Develop first with the laptop webcam, then switch to the ESP32-CAM stream.}
 
 \begin{checklist}
-  \item Create Python venv, \code{requirements.txt} (OpenCV, MediaPipe, NumPy, paho-mqtt).
-  \item Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
-  \item Run MediaPipe Pose; visualise landmarks; confirm nose + both shoulders are reliably detected.
-  \item Implement metric extraction (design on paper first):
+  \done Create Python venv, \code{requirements.txt} (OpenCV, MediaPipe, NumPy, paho-mqtt).
+  \done Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
+  \done Run MediaPipe Pose; visualise landmarks; confirm nose + both shoulders are reliably detected.
+  \done Implement metric extraction (design on paper first):
   \begin{itemize}
     \item \textbf{Depth (Z)} -- nose depth/apparent scale relative to baseline.
     \item \textbf{Head drop (Y)} -- nose-to-shoulder-midpoint vertical distance, normalised by shoulder width.
     \item \textbf{Shoulder tilt} -- angle of the shoulder line.
   \end{itemize}
-  \item Apply \textbf{smoothing} (moving average / EMA) and landmark-visibility filtering to reduce jitter.
-  \item Design \textbf{auto-calibration}: 5-second window, discard low-visibility frames, take median as baseline, handle failure/retry.
-  \item Define thresholds as \textbf{deviations from baseline} (not absolute numbers) and a \textbf{debounce timer} for ``continuous'' bad posture.
+  \done Apply \textbf{smoothing} (moving average / EMA) and landmark-visibility filtering to reduce jitter.
+  \done Design \textbf{auto-calibration}: 5-second window, discard low-visibility frames, take median as baseline, handle failure/retry.
+  \done Define thresholds as \textbf{deviations from baseline} (not absolute numbers) and a \textbf{debounce timer} for ``continuous'' bad posture.
   \item Record test sessions (good posture, slouch, lean-in, tilt, leaving the seat) and tune thresholds.
   \item Add unit tests for the decision logic using recorded/synthetic metric sequences.
 \end{checklist}
@@ -202,8 +203,8 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{4}{Presence Detection \& Sleep/Wake Logic}{}
 
 \begin{checklist}
-  \item Implement a \textbf{no-landmark timer}; 60\,s $\rightarrow$ state \code{SLEEP}.
-  \item On reappearance $\rightarrow$ wake, and decide whether to \textbf{re-calibrate} (recommended after SLEEP).
+  \done Implement a \textbf{no-landmark timer}; 60\,s $\rightarrow$ state \code{SLEEP}.
+  \done On reappearance $\rightarrow$ wake, and decide whether to \textbf{re-calibrate} (recommended after SLEEP).
   \item Define behaviour for edge cases: partial occlusion, very low light, multiple people, user standing.
   \item Add a state machine diagram: \code{CALIBRATING} $\rightarrow$ \code{ACTIVE} $\rightleftarrows$ \code{SLEEP} to \code{docs/}.
 \end{checklist}
@@ -214,11 +215,11 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{5}{ESP32 Controller Hardware}{\partag}
 
 \begin{checklist}
-  \item Wire 1.3\textquotedbl{} I2C OLED display and active buzzer per \href{../wiring.md}{\code{wiring.md}}.
-  \item Confirm OLED controller/address (SH1106 vs SSD1306, \code{0x3C}) and test drawing 128$\times$64 bitmaps.
-  \item Design happy/sad pixel/emoji faces; export via \textbf{image2cpp} as 128$\times$64 C-arrays for the OLED.
-  \item Verify buzzer pattern (short beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
-  \item Display states needed: happy, sad, (optional) calibrating indicator, \textbf{cleared/off} for SLEEP.
+  \done Wire 1.3\textquotedbl{} I2C OLED display, passive buzzer, diffused RGB eye LED, and 6$\times$6$\times$6\,mm tactile ear buttons per \href{../wiring.md}{\code{wiring.md}}.
+  \done Confirm OLED controller/address (SH1106 vs SSD1306, \code{0x3C}) and test drawing 128$\times$64 bitmaps.
+  \done Design happy/sad pixel/emoji faces; export via \textbf{image2cpp} as 128$\times$64 C-arrays for the OLED.
+  \done Verify buzzer pattern (non-blocking pulsed beeps; avoid annoying continuous tone) and add a mute/cooldown idea.
+  \done Display states needed: happy, sad, (optional) calibrating indicator, \textbf{cleared/off} for SLEEP.
 \end{checklist}
 
 \exitcrit{Each face and the buzzer can be triggered manually from the board.}
@@ -227,11 +228,11 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{6}{ESP32 MQTT Integration}{}
 
 \begin{checklist}
-  \item Connect the controller to Wi-Fi and the HiveMQ Cloud broker (TLS 8883); implement auto-reconnect.
-  \item Subscribe to the contract topics; parse JSON payloads safely.
-  \item Map: \code{GOOD} $\rightarrow$ happy face; \code{BAD} $\rightarrow$ sad face + buzzer; \code{SLEEP} $\rightarrow$ clear display; wake on next valid message.
-  \item Publish availability (online + LWT offline).
-  \item Test with HiveMQ Web Client or test script before connecting the Python pipeline.
+  \done Connect the controller to Wi-Fi and the HiveMQ Cloud broker (TLS 8883); implement auto-reconnect.
+  \done Subscribe to the contract topics; parse JSON payloads safely.
+  \done Map: \code{GOOD} $\rightarrow$ happy face; \code{BAD} $\rightarrow$ sad face + buzzer; \code{SLEEP} $\rightarrow$ clear display; wake on next valid message.
+  \done Publish availability (online + LWT offline).
+  \done Test with HiveMQ Web Client or test script before connecting the Python pipeline.
 \end{checklist}
 
 \exitcrit{Controller reacts correctly to every contract message, and recovers from Wi-Fi/broker outages.}
@@ -240,9 +241,9 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{7}{Python \texorpdfstring{$\rightarrow$}{->} MQTT Integration}{}
 
 \begin{checklist}
-  \item Add paho-mqtt publisher to the pipeline (with \code{client.tls\_set()}); \textbf{publish on state change} (plus a slow heartbeat), not every frame.
-  \item Load broker/stream settings from \code{.env} (not hard-coded).
-  \item Handle broker disconnects with automatic reconnection.
+  \done Add paho-mqtt publisher to the pipeline (with \code{client.tls\_set()}); \textbf{publish on state change} (plus a slow heartbeat), not every frame.
+  \done Load broker/stream settings from \code{.env} (not hard-coded).
+  \done Handle broker disconnects with automatic reconnection.
   \item End-to-end test: ESP32-CAM $\rightarrow$ Python $\rightarrow$ HiveMQ Cloud $\rightarrow$ ESP32 display/buzzer.
   \item Measure end-to-end latency (slouch $\rightarrow$ feedback); target a few seconds including debounce.
 \end{checklist}
@@ -253,10 +254,10 @@ See the \textbf{Design Guidelines \& Recommendations} document
 \phase{8}{Home Assistant Dashboard}{}
 
 \begin{checklist}
-  \item Install Home Assistant (configured to connect to HiveMQ Cloud over TLS 8883).
-  \item Add MQTT integration; create entities for posture state, system status, controller availability.
-  \item Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
-  \item Export sanitised config to \code{homeassistant/} (no secrets/databases).
+  \done Install Home Assistant (configured to connect to HiveMQ Cloud over TLS 8883).
+  \done Add MQTT integration; create entities for posture state, system status, controller availability.
+  \done Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
+  \done Export sanitised config to \code{homeassistant/} (no secrets/databases).
 \end{checklist}
 
 \exitcrit{Dashboard shows live data and history during a full session.}

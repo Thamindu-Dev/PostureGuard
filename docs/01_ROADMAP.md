@@ -38,9 +38,9 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 ## Phase 2 – ESP32-CAM Video Streaming 🔀
 
 - [ ] Mount ESP32-CAM on MB Shield; confirm flashing works.
-- [ ] Flash an HTTP MJPEG stream firmware (camera only – no other logic).
-- [ ] Keep Wi-Fi credentials in a git-ignored `secrets.h`; commit `secrets.h.example`.
-- [ ] Tune resolution/quality/frame-rate for the OV3660 (balance latency vs. detail).
+- [ ] Flash an HTTP MJPEG stream firmware (camera only – no other logic) — firmware finalized in `firmware/esp32_cam_stream/esp32_cam_stream.ino`.
+- [x] Keep Wi-Fi credentials in a git-ignored `secrets.h`; commit `secrets.h.example`.
+- [x] Tune resolution/quality/frame-rate for the OV3660 (balance latency vs. detail).
 - [ ] Attach heatsink; run the stream for ≥ 30 min on the 5V 2A supply and note stability/temperature.
 - [ ] Decide camera placement (monitor top, eye level, ~50–80 cm) and document it.
 
@@ -52,16 +52,16 @@ Ordered task list. Complete each phase's **exit criteria** before moving on. Ite
 
 _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
-- [ ] Create Python venv, `requirements.txt` (OpenCV, MediaPipe, NumPy, paho-mqtt).
-- [ ] Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
-- [ ] Run MediaPipe Pose; visualise landmarks; confirm nose + both shoulders are reliably detected.
-- [ ] Implement metric extraction (design on paper first):
+- [x] Create Python venv, `requirements.txt` (OpenCV, MediaPipe, NumPy, paho-mqtt).
+- [x] Read the ESP32-CAM stream with OpenCV; handle reconnects and dropped frames.
+- [x] Run MediaPipe Pose; visualise landmarks; confirm nose + both shoulders are reliably detected.
+- [x] Implement metric extraction (design on paper first):
   - **Depth (Z)** – nose depth/apparent scale relative to baseline.
   - **Head drop (Y)** – nose-to-shoulder-midpoint vertical distance, normalised by shoulder width.
   - **Shoulder tilt** – angle of the shoulder line.
-- [ ] Apply **smoothing** (moving average / EMA) and landmark-visibility filtering to reduce jitter.
-- [ ] Design **auto-calibration**: 5-second window, discard low-visibility frames, take median as baseline, handle failure/retry.
-- [ ] Define thresholds as **deviations from baseline** (not absolute numbers) and a **debounce timer** for "continuous" bad posture.
+- [x] Apply **smoothing** (moving average / EMA) and landmark-visibility filtering to reduce jitter.
+- [x] Design **auto-calibration**: 5-second window, discard low-visibility frames, take median as baseline, handle failure/retry.
+- [x] Define thresholds as **deviations from baseline** (not absolute numbers) and a **debounce timer** for "continuous" bad posture.
 - [ ] Record test sessions (good posture, slouch, lean-in, tilt, leaving the seat) and tune thresholds.
 - [ ] Add unit tests for the decision logic using recorded/synthetic metric sequences.
 
@@ -71,8 +71,8 @@ _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
 ## Phase 4 – Presence Detection & Sleep/Wake Logic
 
-- [ ] Implement a **no-landmark timer**; 60 s → state `SLEEP`.
-- [ ] On reappearance → wake, and decide whether to **re-calibrate** (recommended after SLEEP).
+- [x] Implement a **no-landmark timer**; 60 s → state `SLEEP`.
+- [x] On reappearance → wake, and decide whether to **re-calibrate** (recommended after SLEEP).
 - [ ] Define behaviour for edge cases: partial occlusion, very low light, multiple people, user standing.
 - [ ] Add a state machine diagram: `CALIBRATING → ACTIVE ⇄ SLEEP` to `docs/`.
 
@@ -106,9 +106,9 @@ _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
 ## Phase 7 – Python → MQTT Integration
 
-- [ ] Add paho-mqtt publisher to the pipeline; **publish on state change** (plus a slow heartbeat), not every frame.
-- [ ] Load broker/stream settings from `.env` (not hard-coded).
-- [ ] Handle broker disconnects with automatic reconnection.
+- [x] Add paho-mqtt publisher to the pipeline; **publish on state change** (plus a slow heartbeat), not every frame.
+- [x] Load broker/stream settings from `.env` (not hard-coded).
+- [x] Handle broker disconnects with automatic reconnection.
 - [ ] End-to-end test: ESP32-CAM → Python → HiveMQ Cloud → ESP32 display/buzzer.
 - [ ] Measure end-to-end latency (slouch → feedback); target a few seconds including debounce.
 
@@ -118,10 +118,10 @@ _Develop first with the laptop webcam, then switch to the ESP32-CAM stream._
 
 ## Phase 8 – Home Assistant Dashboard
 
-- [ ] Install Home Assistant (configured to connect to HiveMQ Cloud over TLS 8883).
-- [ ] Add MQTT integration; create entities for posture state, system status, controller availability.
-- [ ] Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
-- [ ] Export sanitised config to `homeassistant/` (no secrets/databases).
+- [x] Install Home Assistant (configured to connect to HiveMQ Cloud over TLS 8883).
+- [x] Add MQTT integration; create entities for posture state, system status, controller availability.
+- [x] Build dashboard: current state, history graph, bad-posture event count / time-in-bad-posture.
+- [x] Export sanitised config to `homeassistant/` (no secrets/databases).
 
 **Exit:** Dashboard shows live data and history during a full session.
 

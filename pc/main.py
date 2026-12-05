@@ -146,6 +146,12 @@ class PostureGuardServer:
     def _main_loop(self):
         """Primary processing loop."""
         while self._running:
+            # Check for async recalibration requests immediately even between frames
+            if self._recalibration_requested:
+                self._recalibration_requested = False
+                self._begin_calibration(reason="MANUAL")
+                continue
+
             ret, frame = self.video_reader.read()
             now = time.time()
 
@@ -163,12 +169,6 @@ class PostureGuardServer:
 
             # Process frame through MediaPipe and Geometry Analyzer
             metrics, bad_reasons, annotated_frame = self.analyzer.process_frame(frame)
-
-            # Check for async recalibration requests
-            if self._recalibration_requested:
-                self._recalibration_requested = False
-                self._begin_calibration(reason="MANUAL")
-                continue
 
 
             # State 1: CALIBRATING
