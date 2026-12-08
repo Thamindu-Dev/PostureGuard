@@ -65,7 +65,7 @@ The system uses a **1.3 inch 128×64 White OLED Display Module** communicating o
 - **Display Specs**: 1.3" Diagonal, 128×64 resolution, White monochrome OLED
 - **Controller IC**: SH1106 (or SSD1306)
 - **Default I2C Address**: `0x3C`
-- **Recommended Library**: `U8g2` (e.g. `U8G2_SH1106_128X64_NONAME_F_HW_I2C`) or `Adafruit_SH1106G` / `Adafruit_SSD1306`
+- **Recommended Library**: `U8g2` (`U8G2_SH1106_128X64_NONAME_F_HW_I2C` with `U8G2_R2` for 180° inverted enclosure mounting) or `Adafruit_SH1106G` / `Adafruit_SSD1306`
 
 | Display Pin | ESP32 WROOM-32 Pin | Wire Color       | Description              |
 | ----------- | ------------------ | ---------------- | ------------------------ |
@@ -78,27 +78,28 @@ The system uses a **1.3 inch 128×64 White OLED Display Module** communicating o
 
 | Buzzer Pin                | ESP32 WROOM-32 Pin | Wire Color           | Description                              |
 | ------------------------- | ------------------ | -------------------- | ---------------------------------------- |
-| **Positive (+ / Signal)** | **GPIO 27**        | Peach / Light Orange | Alert signal output (PWM `tone()` drive) |
+| **Positive (+ / Signal)** | **GPIO 26**        | Peach / Light Orange | Alert signal output (PWM `tone()` drive) |
 | **Negative (- / Ground)** | **GND**            | Dark Blue            | System ground                            |
 
 > ⚠️ **Note**: If using a buzzer that draws $> 15\text{ mA}$, drive it using an NPN transistor (e.g., 2N2222) with a 1 kΩ base resistor to protect the ESP32 GPIO pin.
 
-#### D. Physical Side "Ear" Push Buttons (Mute & Power/Mode)
+#### D. Physical Side "Ear" Push Button (Power / Standby)
 
-Two **`6 × 6 × 6 mm` vertical tactile push buttons** (momentary, 4-pin THT) mounted rigidly against the inside of the left and right flat head walls, actuated via 3D-printed external ear caps with inner plunger stems. The firmware enables the ESP32 internal pull-up resistors (`INPUT_PULLUP`), eliminating the need for external pull-up resistors.
+A **`6 × 6 × 6 mm` vertical tactile push button** (momentary, 4-pin THT) mounted rigidly against the inside of the flat head wall, actuated via a 3D-printed external ear cap with an inner plunger stem. The firmware enables the ESP32 internal pull-up resistor (`INPUT_PULLUP`), eliminating the need for an external pull-up resistor. (`MUTE` and `SNOOZE` are handled remotely via Home Assistant over MQTT; physical `BTN_MUTE` on `GPIO 32` was removed.)
 
 | Button Function | ESP32 WROOM-32 Pin | Return Pin | Wire Color | Debounce & Operational Behavior |
 | :--- | :--- | :--- | :--- | :--- |
-| **MUTE / SNOOZE** | **GPIO 32** | **GND** | 🔵 Light Blue | Active LOW. Toggles acoustic alert mute state. Immediately cuts buzzer on press. |
-| **POWER / MODE** | **GPIO 33** | **GND** | ⚪ White | Active LOW. Toggles OLED display / standby mode and silences alerts to prevent burn-in & save energy. |
+| **POWER / STANDBY** | **GPIO 33** | **GND** | ⚪ White | Active LOW. Toggles OLED display / standby mode and silences alerts to prevent burn-in & save energy. |
 
-#### E. Diffused RGB Eye Status LED
+#### E. 2× LED 5050 RGB Modules (3.3V, Parallel Eye Illumination)
 
-`1×` Diffused RGB LED mounted at the center-back inside the head enclosure, paired with `2× 0.8 mm` white PLA eye diffuser discs and an internal aluminum foil reflector to illuminate both `Ø 16 mm` eyes evenly.
+`2×` **LED 5050 RGB Module 3.3V** boards wired in parallel behind each `Ø 16 mm` eye opening with `0.8 mm` white PLA diffuser discs.
 
-| LED Function | ESP32 WROOM-32 Pin | Series Resistor | Status Color Mapping |
+| LED Channel | ESP32 WROOM-32 Pin | Power / Common | Status Color Mapping |
 | :--- | :--- | :--- | :--- |
-| **Eye Status Indicator** | **GPIO 25** *(or RGB channels)* | **`220 Ω – 330 Ω`** | **GOOD:** Green · **BAD:** Red *(or Amber/Orange)* · **CALIBRATING:** Blue / Cyan · **SLEEP / STANDBY / OFFLINE:** Off |
+| **Red (`R`)** | **GPIO 25** | **GND** (Common Cathode, `RGB_COMMON_ANODE = false`) | **BAD:** Red |
+| **Green (`G`)** | **GPIO 27** | **GND** | **GOOD:** Green |
+| **Blue (`B`)** | **GPIO 14** | **GND** | **CALIBRATING:** Blue · **SLEEP / STANDBY / OFFLINE:** Off |
 
 ---
 
@@ -112,10 +113,9 @@ Two **`6 × 6 × 6 mm` vertical tactile push buttons** (momentary, 4-pin THT) mo
 | 🟦 **Dark Blue**    | Common Ground     | ESP32 (GND)     | 1.3" OLED (GND), Buzzer (-), Buttons (GND) |
 | 🟪 **Magenta**      | I2C Clock (SCL)   | ESP32 (GPIO 22) | 1.3" OLED (SCL)             |
 | 🔷 **Cyan / Blue**  | I2C Data (SDA)    | ESP32 (GPIO 21) | 1.3" OLED (SDA)             |
-| 🟧 **Light Orange**   | Buzzer Signal     | ESP32 (GPIO 27) | Passive Buzzer (+)                         |
-| 🔵 **Light Blue**     | Mute Button       | ESP32 (GPIO 32) | 6×6×6 mm Tactile Button 1 (MUTE)           |
-| ⚪ **White**          | Power/Mode Button | ESP32 (GPIO 33) | 6×6×6 mm Tactile Button 2 (POWER/MODE)     |
-| 🟢 **Green / Accent** | Eye Status LED    | ESP32 (GPIO 25) | Diffused RGB LED (via 220–330 Ω resistor)  |
+| 🟧 **Light Orange**   | Buzzer Signal     | ESP32 (GPIO 26) | Passive Buzzer (+)                         |
+| ⚪ **White**          | Power/Standby Button | ESP32 (GPIO 33) | 6×6×6 mm Tactile Button (POWER/STANDBY) |
+| 🟢 **Green / Accent** | Eye Status LEDs (R/G/B) | ESP32 (GPIO 25 / 27 / 14) | 2× LED 5050 RGB Modules 3.3V (parallel) |
 
 ---
 
@@ -169,8 +169,8 @@ Interactive 3D Viewer: [`postureguard_3d_reference.html`](postureguard_3d_refere
 | :--- | :--- | :--- |
 | **Main Controller** | ESP32 DevKit V1 (`55 × 28 mm`) | Wi-Fi + MQTT TLS 8883 |
 | **Camera Module** | ESP32-CAM (`OV3660`) | 5 V / 2 A PSU + HTTP MJPEG |
-| **Display** | 1.3" I2C OLED Display (`128 × 64`, `0x3C`) | `SDA: GPIO 21`, `SCL: GPIO 22` |
-| **Eye Indicator** | `1×` Diffused RGB LED + `2× 0.8 mm` white PLA diffusers + foil reflector | `GPIO 25` (`220 Ω – 330 Ω` resistor) |
-| **Audio Alert** | `1×` Passive Buzzer | `GPIO 27` (PWM tone) |
-| **Side Ear Controls** | `2× 6 × 6 × 6 mm` Vertical Tactile Push Buttons (4-pin THT) | `MUTE: GPIO 32`, `POWER: GPIO 33` (`INPUT_PULLUP`) |
+| **Display** | 1.3" I2C OLED Display (`128 × 64`, `0x3C`, `U8G2_R2`) | `SDA: GPIO 21`, `SCL: GPIO 22` |
+| **Eye Indicators** | `2×` LED 5050 RGB Module 3.3V (wired in parallel) + `2× 0.8 mm` white PLA diffusers | `R: GPIO 25`, `G: GPIO 27`, `B: GPIO 14` |
+| **Audio Alert** | `1×` Passive Buzzer | `GPIO 26` (PWM tone) |
+| **Side Ear Control** | `1× 6 × 6 × 6 mm` Vertical Tactile Push Button (4-pin THT) | `POWER/STANDBY: GPIO 33` (`INPUT_PULLUP`); `MUTE` via MQTT |
 | **Cooling** | Aluminum/Copper Heatsink(s) + `0.5 mm` Silicone Thermal Pad / GD900 Grease | Center thermal interface + corner super glue |

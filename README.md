@@ -4,7 +4,8 @@
 
 Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on a local PC with MediaPipe Pose, and – when poor posture persists – instantly nudges you with a **sad-face display and a buzzer** on a separate ESP32 board. Video streaming runs over local Wi-Fi, and messaging communicates securely over **HiveMQ Cloud**.
 
-> 🎓 University group project – IoT & Computer Vision.
+> 🎓 **University group project – IoT & Computer Vision.**  
+> ✅ **Project Status:** **100% Complete** — End-to-end tested and successfully presented (December 2026).
 
 ---
 
@@ -65,10 +66,10 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 | **ESP32-CAM (OV3660, 3 MP)**                            | Captures and streams video over HTTP – nothing else                                                              |
 | **ESP32-CAM Adapter Board (MB Shield)**                 | Easy USB flashing and stable power for the ESP32-CAM                                                             |
 | **ESP32 DevKit V1 (WROOM-32, `55 × 28 mm`)**            | MQTT receiver and hardware controller                                                                            |
-| **1.3" OLED Display Module (128×64, White, I2C / IIC)** | Shows pixel/emoji happy & sad faces (`SDA: GPIO 21`, `SCL: GPIO 22`)                                             |
-| **Passive buzzer (`GPIO 27`)**                          | PWM pulsed audible alert                                                                                         |
-| **1× Diffused RGB LED (`GPIO 25`, `220–330 Ω`)**        | Illuminates both robot eyes (`GOOD`: Green, `BAD`: Red/Amber, `CALIB`: Blue/Cyan, `SLEEP`: Off) via `0.8 mm` diffusers |
-| **2× `6 × 6 × 6 mm` Tactile Push Buttons**              | Side "ear" controls (`MUTE: GPIO 32`, `POWER: GPIO 33` with `INPUT_PULLUP`) actuated by 3D-printed ear caps      |
+| **1.3" OLED Display Module (128×64, White, I2C / IIC)** | Shows pixel/emoji happy & sad faces (`SDA: GPIO 21`, `SCL: GPIO 22`, 180° rotated via `U8G2_R2`) |
+| **Passive buzzer (`GPIO 26`)**                          | Non-blocking PWM pulsed audible alert (~3.45 s pattern, 15 s reminder)                            |
+| **2× LED 5050 RGB Module 3.3V (`GPIO 25 / 27 / 14`)**    | Wired in parallel behind `0.8 mm` diffusers (`GOOD`: Green, `BAD`: Red, `CALIB`: Blue, `SLEEP`: Off) |
+| **1× `6 × 6 × 6 mm` Tactile Push Button (`GPIO 33`)**    | Side "ear" **POWER / STANDBY** control (`INPUT_PULLUP`); `MUTE` & `SNOOZE` handled via Home Assistant MQTT |
 | **5 V / 2 A external power supply**                     | Stable power for the ESP32 boards                                                                                |
 | **Heatsink(s) + `0.5 mm` Silicone Pad / GD900 Grease**  | Thermal dissipation for ESP32-CAM & main ESP32 metal shields (corner-secured with super glue + `2 mm` pod vents) |
 | **3D-Printed Wall-E Enclosure (`110 × 96 × 132 mm`)**   | Wide rectangular head, `36 × 32 × 8 mm` neck block (`Ø 12 mm` bore), `68 × 62 × 64 mm` body, Wall-E treads       |
