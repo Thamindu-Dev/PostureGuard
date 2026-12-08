@@ -87,7 +87,6 @@ captures/
 recordings/
 debug_frames/
 *.avi
-*.mp4
 *.mkv
 *.mov
 
