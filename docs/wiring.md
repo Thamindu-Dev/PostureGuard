@@ -65,7 +65,7 @@ The system uses a **1.3 inch 128×64 White OLED Display Module** communicating o
 - **Display Specs**: 1.3" Diagonal, 128×64 resolution, White monochrome OLED
 - **Controller IC**: SH1106 (or SSD1306)
 - **Default I2C Address**: `0x3C`
-- **Recommended Library**: `U8g2` (e.g. `U8G2_SH1106_128X64_NONAME_F_HW_I2C`) or `Adafruit_SH1106G` / `Adafruit_SSD1306`
+- **Recommended Library**: `U8g2` (`U8G2_SH1106_128X64_NONAME_F_HW_I2C` with `U8G2_R2` for 180° inverted enclosure mounting) or `Adafruit_SH1106G` / `Adafruit_SSD1306`
 
 | Display Pin | ESP32 WROOM-32 Pin | Wire Color       | Description              |
 | ----------- | ------------------ | ---------------- | ------------------------ |
@@ -74,23 +74,32 @@ The system uses a **1.3 inch 128×64 White OLED Display Module** communicating o
 | **SCL**     | **GPIO 22**        | Magenta / Purple | Hardware I2C Clock (SCL) |
 | **SDA**     | **GPIO 21**        | Cyan / Blue      | Hardware I2C Data (SDA)  |
 
-#### C. Active Buzzer
+#### C. Passive Buzzer
 
-| Buzzer Pin                | ESP32 WROOM-32 Pin | Wire Color           | Description                         |
-| ------------------------- | ------------------ | -------------------- | ----------------------------------- |
-| **Positive (+ / Signal)** | **GPIO 26**        | Peach / Light Orange | Alert signal output (PWM / digital) |
-| **Negative (- / Ground)** | **GND**            | Dark Blue            | System ground                       |
+| Buzzer Pin                | ESP32 WROOM-32 Pin | Wire Color           | Description                              |
+| ------------------------- | ------------------ | -------------------- | ---------------------------------------- |
+| **Positive (+ / Signal)** | **GPIO 26**        | Peach / Light Orange | Alert signal output (PWM `tone()` drive) |
+| **Negative (- / Ground)** | **GND**            | Dark Blue            | System ground                            |
 
 > ⚠️ **Note**: If using a buzzer that draws $> 15\text{ mA}$, drive it using an NPN transistor (e.g., 2N2222) with a 1 kΩ base resistor to protect the ESP32 GPIO pin.
 
-#### D. Physical Push Buttons (Mute & Power/Standby)
+#### D. Physical Side "Ear" Push Button (Power / Standby)
 
-Tactile momentary push buttons connected directly between ESP32 GPIOs and Ground (GND). The firmware enables the ESP32 internal pull-up resistors (`INPUT_PULLUP`), eliminating the need for external pull-up resistors.
+A **`6 × 6 × 6 mm` vertical tactile push button** (momentary, 4-pin THT) mounted rigidly against the inside of the flat head wall, actuated via a 3D-printed external ear cap with an inner plunger stem. The firmware enables the ESP32 internal pull-up resistor (`INPUT_PULLUP`), eliminating the need for an external pull-up resistor. (`MUTE` and `SNOOZE` are handled remotely via Home Assistant over MQTT; physical `BTN_MUTE` on `GPIO 32` was removed.)
 
 | Button Function | ESP32 WROOM-32 Pin | Return Pin | Wire Color | Debounce & Operational Behavior |
 | :--- | :--- | :--- | :--- | :--- |
-| **MUTE / SNOOZE** | **GPIO 32** | **GND** | 🔵 Light Blue | Active LOW. Toggles acoustic alert mute state. Immediately cuts buzzer on press. |
-| **POWER / STANDBY** | **GPIO 33** | **GND** | ⚪ White | Active LOW. Toggles OLED display on/off and silences alerts to prevent burn-in & save energy. |
+| **POWER / STANDBY** | **GPIO 33** | **GND** | ⚪ White | Active LOW. Toggles OLED display / standby mode and silences alerts to prevent burn-in & save energy. |
+
+#### E. 2× LED 5050 RGB Modules (3.3V, Parallel Eye Illumination)
+
+`2×` **LED 5050 RGB Module 3.3V** boards wired in parallel behind each `Ø 16 mm` eye opening with `0.8 mm` white PLA diffuser discs.
+
+| LED Channel | ESP32 WROOM-32 Pin | Power / Common | Status Color Mapping |
+| :--- | :--- | :--- | :--- |
+| **Red (`R`)** | **GPIO 25** | **GND** (Common Cathode, `RGB_COMMON_ANODE = false`) | **BAD:** Red |
+| **Green (`G`)** | **GPIO 27** | **GND** | **GOOD:** Green |
+| **Blue (`B`)** | **GPIO 14** | **GND** | **CALIBRATING:** Blue · **SLEEP / STANDBY / OFFLINE:** Off |
 
 ---
 
@@ -104,9 +113,9 @@ Tactile momentary push buttons connected directly between ESP32 GPIOs and Ground
 | 🟦 **Dark Blue**    | Common Ground     | ESP32 (GND)     | 1.3" OLED (GND), Buzzer (-), Buttons (GND) |
 | 🟪 **Magenta**      | I2C Clock (SCL)   | ESP32 (GPIO 22) | 1.3" OLED (SCL)             |
 | 🔷 **Cyan / Blue**  | I2C Data (SDA)    | ESP32 (GPIO 21) | 1.3" OLED (SDA)             |
-| 🟧 **Light Orange** | Buzzer Signal     | ESP32 (GPIO 26) | Buzzer (+)                  |
-| 🔵 **Light Blue**   | Mute Button       | ESP32 (GPIO 32) | Tactile Button 1 (MUTE)     |
-| ⚪ **White**        | Power Button      | ESP32 (GPIO 33) | Tactile Button 2 (POWER)    |
+| 🟧 **Light Orange**   | Buzzer Signal     | ESP32 (GPIO 26) | Passive Buzzer (+)                         |
+| ⚪ **White**          | Power/Standby Button | ESP32 (GPIO 33) | 6×6×6 mm Tactile Button (POWER/STANDBY) |
+| 🟢 **Green / Accent** | Eye Status LEDs (R/G/B) | ESP32 (GPIO 25 / 27 / 14) | 2× LED 5050 RGB Modules 3.3V (parallel) |
 
 ---
 
@@ -116,6 +125,52 @@ Per [`03_Project_Rules_Book.md`](03_Project_Rules_Book.md):
 
 - [ ] **Power Supply**: Dedicated 5 V / 2 A external power supply used (not unpowered USB ports).
 - [ ] **Decoupling**: 100 µF – 470 µF capacitor seated across ESP32-CAM 5V and GND.
-- [ ] **Thermal Management**: Heatsink affixed to ESP32-CAM SoC with adequate ventilation slots.
-- [ ] **Camera Positioning**: Mounted top-center of monitor at eye level, angled $5^\circ$–$10^\circ$ downward at 50–80 cm distance.
+- [ ] **Thermal Management (Heatsink Mounting)**: Attach a compact aluminum/copper heatsink onto the ESP32-CAM (OV3660) and main ESP32 metal shield using a thin cut-to-size electrically insulating **silicone thermal pad (`0.5 mm`)** or **GD900 thermal grease** in the center, secured at the four outer corners of the metal shield with tiny drops of super glue (keeping glue off the thermal interface and PCB pins). Ensure the top-of-head ESP32-CAM pod includes **`2 mm` side convection ventilation slots** for heatsink airflow.
+- [ ] **Camera Positioning**: Mounted top-center of monitor at eye level (or in the optional top-of-head pod), angled $5^\circ$–$10^\circ$ downward at 50–80 cm distance.
 - [ ] **Firmware Non-blocking**: Timers use `millis()` only (no `delay()`) to keep MQTT heartbeat active.
+
+---
+
+## 6. 3D-Printed Enclosure Specifications (Wall-E Style)
+
+Interactive 3D Viewer: [`postureguard_3d_reference.html`](postureguard_3d_reference.html) | 1:1 mm STL Blockout: [`assets/postureguard_robot_reference.stl`](assets/postureguard_robot_reference.stl)
+
+* **Overall Footprint:** `110 mm (W) × 96 mm (D) × 132 mm (H)` *(without optional top camera pod; `158 mm` tall with top pod)*
+* **Nominal Wall Thickness:** `2.5 mm` | **Clearance / Tolerance:** `+0.3 mm to +0.4 mm` on pockets, lids, and holes.
+
+### 6.1 Head — Wide Rectangular Face
+* **Outer Dimensions:** `110 mm (W) × 62 mm (H) × 68 mm (D)` | **Internal Cavity:** `105 × 57 × 63 mm`
+* **Front Eye Cutouts:** `2× Ø 16 mm` circular openings spaced `70 mm` center-to-center (`±35 mm` from center)
+* **Single-LED Glow Chamber:** `2×` thin white PLA diffuser discs (`0.8 mm` thick, `Ø 17–18 mm` backing fit) behind each eye + `1×` diffused RGB LED at center-back facing a small aluminum foil reflector.
+* **Side "Ear" Push-Button Mechanism:**
+  * **Internal Switches:** `2× 6 × 6 × 6 mm` vertical tactile push buttons (momentary, 4-pin THT) mounted rigidly against the inside of the flat left and right head walls.
+  * **External Ear Caps:** 3D-printed ear caps with an inner plunger stem passing through the flat side walls to actuate the tactile switches, leaving a **`1.0 mm – 1.5 mm` clearance gap** from the side wall and an **inner retention lip/stopper** so the cap cannot fall out (`~0.3–0.5 mm` actuation travel).
+* **Neck Wire Pass-Through:** `Ø 12 mm` (`1.2 cm`) center hole on the bottom of the head.
+* **Top-of-Head Camera Dock:** `48 mm (W) × 36 mm (D) × 1.5 mm` shallow landing recess for the optional snap-on ESP32-CAM pod (`46 × 34 × 26 mm` outer, `Ø 21 mm` front lens cutout, `2 mm` side convection vents).
+
+### 6.2 Neck / Connect Block
+* **Outer Dimensions:** `36 mm (W) × 32 mm (D) × 8 mm (H)`, centered between the `110 × 68 mm` head and `68 × 64 mm` body to preserve the `132 mm` overall height.
+* **Wire Pass-Through Bore:** `Ø 12 mm` (`1.2 cm`) center bore aligned across the head bottom, neck block, and body top for routing LED, tactile button, and common GND leads.
+
+### 6.3 Body / Stomach — Electronics Compartment
+* **Outer Dimensions:** `68 mm (W) × 62 mm (H) × 64 mm (D)` | **Internal Cavity:** `63 × 57 × 59 mm`
+* **Front 1.3" OLED Cutout:** `31 mm (W) × 17 mm (H)` through-cut viewing window; `36.5 mm × 34.5 mm` internal mounting pocket with `4×` corner standoffs.
+* **Rear Panel:** `4×` vertical ventilation slots (`2.5 × 22 mm`), `5× Ø 2.5 mm` passive buzzer grille holes, `14 × 10 mm` bottom-rear USB power cutout, and a removable rear lid (`2× M3` screws or snap-fit).
+
+### 6.4 Base — Wall-E Style Triangular Treads (Static Feet)
+* **Each Tread:** `96 mm (L) × 18 mm (W) × 44 mm (H)`
+* **Total Track Stance Width:** `104 mm` (`68 mm` body + `2× 18 mm` treads)
+
+---
+
+## 7. Bill of Materials (Hardware Components)
+
+| Component | Specification | Pin / Interface |
+| :--- | :--- | :--- |
+| **Main Controller** | ESP32 DevKit V1 (`55 × 28 mm`) | Wi-Fi + MQTT TLS 8883 |
+| **Camera Module** | ESP32-CAM (`OV3660`) | 5 V / 2 A PSU + HTTP MJPEG |
+| **Display** | 1.3" I2C OLED Display (`128 × 64`, `0x3C`, `U8G2_R2`) | `SDA: GPIO 21`, `SCL: GPIO 22` |
+| **Eye Indicators** | `2×` LED 5050 RGB Module 3.3V (wired in parallel) + `2× 0.8 mm` white PLA diffusers | `R: GPIO 25`, `G: GPIO 27`, `B: GPIO 14` |
+| **Audio Alert** | `1×` Passive Buzzer | `GPIO 26` (PWM tone) |
+| **Side Ear Control** | `1× 6 × 6 × 6 mm` Vertical Tactile Push Button (4-pin THT) | `POWER/STANDBY: GPIO 33` (`INPUT_PULLUP`); `MUTE` via MQTT |
+| **Cooling** | Aluminum/Copper Heatsink(s) + `0.5 mm` Silicone Thermal Pad / GD900 Grease | Center thermal interface + corner super glue |

@@ -9,10 +9,11 @@ This directory contains the complete Home Assistant configuration and Lovelace d
 ```
 homeassistant/
 ├── configuration.yaml       # Core HA config + MQTT sensor/switch/button entities
-├── ui-lovelace.yaml         # Complete Lovelace dashboard (Native + ApexCharts views)
+├── ui-lovelace.yaml         # Complete Lovelace dashboard (RoboGuard + ApexCharts + Gauges)
 ├── automations.yaml         # Sample automations (Persistent notification on BAD posture)
 ├── scripts.yaml             # Custom helper scripts (e.g., recalibrate routine)
 ├── scenes.yaml              # Scenes definition file
+├── www/                     # RoboGuard animated SVG mascot assets (5 states)
 └── README.md                # Setup and user guide
 ```
 

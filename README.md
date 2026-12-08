@@ -4,7 +4,8 @@
 
 Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on a local PC with MediaPipe Pose, and – when poor posture persists – instantly nudges you with a **sad-face display and a buzzer** on a separate ESP32 board. Video streaming runs over local Wi-Fi, and messaging communicates securely over **HiveMQ Cloud**.
 
-> 🎓 University group project – IoT & Computer Vision.
+> 🎓 **University group project – IoT & Computer Vision.**  
+> ✅ **Project Status:** **100% Complete** — End-to-end tested and successfully presented (December 2026).
 
 ---
 
@@ -64,11 +65,14 @@ Posture Guard watches you through a low-cost ESP32-CAM, analyses your posture on
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | **ESP32-CAM (OV3660, 3 MP)**                            | Captures and streams video over HTTP – nothing else                                                              |
 | **ESP32-CAM Adapter Board (MB Shield)**                 | Easy USB flashing and stable power for the ESP32-CAM                                                             |
-| **ESP32 Development Board (WROOM-32)**                  | MQTT receiver and hardware controller                                                                            |
-| **1.3" OLED Display Module (128×64, White, I2C / IIC)** | Shows pixel/emoji happy & sad faces (128×64 bitmap C-arrays from [image2cpp](https://javl.github.io/image2cpp/)) |
-| **Active buzzer**                                       | Audible alert                                                                                                    |
+| **ESP32 DevKit V1 (WROOM-32, `55 × 28 mm`)**            | MQTT receiver and hardware controller                                                                            |
+| **1.3" OLED Display Module (128×64, White, I2C / IIC)** | Shows pixel/emoji happy & sad faces (`SDA: GPIO 21`, `SCL: GPIO 22`, 180° rotated via `U8G2_R2`) |
+| **Passive buzzer (`GPIO 26`)**                          | Non-blocking PWM pulsed audible alert (~3.45 s pattern, 15 s reminder)                            |
+| **2× LED 5050 RGB Module 3.3V (`GPIO 25 / 27 / 14`)**    | Wired in parallel behind `0.8 mm` diffusers (`GOOD`: Green, `BAD`: Red, `CALIB`: Blue, `SLEEP`: Off) |
+| **1× `6 × 6 × 6 mm` Tactile Push Button (`GPIO 33`)**    | Side "ear" **POWER / STANDBY** control (`INPUT_PULLUP`); `MUTE` & `SNOOZE` handled via Home Assistant MQTT |
 | **5 V / 2 A external power supply**                     | Stable power for the ESP32 boards                                                                                |
-| **Heatsink (for ESP32-CAM)**                            | Heat dissipation during continuous streaming                                                                     |
+| **Heatsink(s) + `0.5 mm` Silicone Pad / GD900 Grease**  | Thermal dissipation for ESP32-CAM & main ESP32 metal shields (corner-secured with super glue + `2 mm` pod vents) |
+| **3D-Printed Wall-E Enclosure (`110 × 96 × 132 mm`)**   | Wide rectangular head, `36 × 32 × 8 mm` neck block (`Ø 12 mm` bore), `68 × 62 × 64 mm` body, Wall-E treads       |
 
 > ⚡ **Power note:** Streaming video draws bursts of current. Use a quality **5 V 2 A** supply (not a weak USB port) and fit a **heatsink** on the ESP32-CAM to avoid brown-outs, resets and thermal throttling.
 
@@ -162,15 +166,18 @@ PostureGuard/
 ├── LICENSE
 ├── .gitignore
 ├── docs/
-│   ├── assets/                 # Architecture wireframes & circuit schematics
+│   ├── assets/                 # Architecture wireframes, schematics & 3D STL reference
 │   │   ├── posture_detector_circuit.ckt
 │   │   ├── posture_detector_circuit.png
 │   │   ├── posture_detector_wireframe.drawio
-│   │   └── posture_detector_wireframe.png
+│   │   ├── posture_detector_wireframe.png
+│   │   └── postureguard_robot_reference.stl
 │   ├── 01_ROADMAP.md           # Step-by-step project roadmap
 │   ├── 02_DESIGN_GUIDELINES.md # Recommendations for CV, firmware, network, HA, hardware
 │   ├── 03_Project_Rules_Book.md# Engineering standards & project rules
-│   ├── wiring.md               # Pin mappings & wiring diagrams
+│   ├── PROJECT_PROGRESS_REPORT.md # Current subsystem completion & hardware status
+│   ├── postureguard_3d_reference.html # Interactive 3D enclosure viewer (1:1 mm)
+│   ├── wiring.md               # Pin mappings, 3D enclosure specs, BOM & wiring diagrams
 │   └── mqtt_contract.md        # Topics & payload schema
 ├── pc/                         # Python computer-vision pipeline
 │   ├── requirements.txt
@@ -181,7 +188,7 @@ PostureGuard/
 │   └── esp32_controller/       # ESP32 Dev Board: MQTT + display + buzzer
 │       ├── secrets.h.example
 │       └── assets/             # image2cpp-generated face bitmaps
-├── homeassistant/              # Sanitised HA configuration (no secrets)
+├── homeassistant/              # Sanitised HA configuration + www/ RoboGuard SVGs
 ├── mosquitto/                  # (Optional) Local broker backup config (mosquitto.conf)
 └── tests/                      # Offline tests for posture logic
 ```
@@ -230,7 +237,7 @@ cd PostureGuard
 
 ### 5. Flash the ESP32 Dev Board (controller firmware)
 
-1. Wire the **1.3" I2C OLED display** and **active buzzer** per [`docs/wiring.md`](docs/wiring.md).
+1. Wire the **1.3" I2C OLED display**, **passive buzzer**, **diffused RGB eye LED**, and **`6×6×6 mm` tactile ear buttons** per [`docs/wiring.md`](docs/wiring.md).
 2. Copy `firmware/esp32_controller/secrets.h.example` → `secrets.h` and fill in Wi-Fi credentials, your **HiveMQ Cloud Cluster URL**, port `8883`, and HiveMQ credentials.
 3. Generate happy/sad face bitmaps with **image2cpp** (sized 128×64 for the OLED), and place the output C-arrays in `assets/`.
 4. Install the required Arduino libraries (PubSubClient, ArduinoJson, and OLED driver e.g. U8g2), select **ESP32 Dev Module**, then upload.
@@ -281,10 +288,6 @@ Edit `.env` with the **ESP32-CAM stream URL** and **HiveMQ Cloud cluster URL / c
 | ESP32-CAM keeps rebooting / brown-out | Insufficient power – use the 5 V 2 A supply and a good cable                                    |
 | ESP32-CAM stream lags or drops        | Overheating (add heatsink), weak Wi-Fi signal, or resolution too high                           |
 | Devices can't reach the broker        | Incorrect cluster URL, bad credentials, outbound port 8883 blocked, or no internet connectivity |
-| Device can't connect to Wi-Fi         | Router must broadcast **2.4 GHz**                                                               |
-| Display shows garbage / blank         | Wrong OLED driver (SH1106 vs SSD1306), wrong I2C address (0x3C), or incorrect pins (GPIO 21/22) |
-| Frequent false "BAD" posture          | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time                  |
-| MediaPipe fails to install            | Use a supported Python version (3.10–3.12) in a fresh virtual environment                       |
 | Device can't connect to Wi-Fi         | Router must broadcast **2.4 GHz**                                                               |
 | Display shows garbage / blank         | Wrong OLED driver (SH1106 vs SSD1306), wrong I2C address (0x3C), or incorrect pins (GPIO 21/22) |
 | Frequent false "BAD" posture          | Re-calibrate, improve lighting/camera angle, tune thresholds and debounce time                  |
